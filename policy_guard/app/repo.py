@@ -1,0 +1,53 @@
+"""Реестр объектов и проверенные версии политик в PostgreSQL."""
+import psycopg
+from psycopg.types.json import Jsonb
+
+ACTIVE = "(SELECT version FROM matrix_versions WHERE active)"
+
+
+class GuardRepo:
+    def __init__(self, dsn):
+        self.dsn = dsn
+
+    async def _rows(self, sql, args=()):
+        async with await psycopg.AsyncConnection.connect(self.dsn) as conn:
+            cur = await conn.execute(sql, args)
+            return await cur.fetchall() if cur.description else []
+
+    async def register(self, path, category):
+        """Объект вносится (или возвращается) в состояние «не проверен»."""
+        await self._rows(
+            "INSERT INTO objects (path, category, state)"
+            " VALUES (%s, %s, 'unverified')"
+            " ON CONFLICT (path) DO UPDATE SET category = EXCLUDED.category,"
+            " state = 'unverified', updated_at = now()", (path, category))
+
+    async def mark_verified(self, path):
+        await self._rows(
+            "UPDATE objects SET state = 'verified', updated_at = now()"
+            " WHERE path = %s", (path,))
+
+    async def objects(self, state=None):
+        rows = await self._rows(
+            "SELECT path, category, state FROM objects"
+            " WHERE %s IS NULL OR state = %s", (state, state))
+        return [{"path": p, "category": c, "state": s} for p, c, s in rows]
+
+    async def permitted_groups(self, category, action):
+        rows = await self._rows(
+            "SELECT group_name FROM access_matrix WHERE version = " + ACTIVE
+            + " AND category = %s AND action = %s", (category, action))
+        return {r[0] for r in rows}
+
+    async def verified_policies(self):
+        rows = await self._rows(
+            "SELECT DISTINCT ON (policy_id) policy_id, version, body"
+            " FROM policy_versions ORDER BY policy_id, version DESC")
+        return {i: {"version": v, "body": b} for i, v, b in rows}
+
+    async def save_policies(self, policies):
+        for p in policies:
+            await self._rows(
+                "INSERT INTO policy_versions (policy_id, version, body)"
+                " VALUES (%s, %s, %s) ON CONFLICT DO NOTHING",
+                (p["id"], p.get("version", 1), Jsonb(p)))
