@@ -1,0 +1,90 @@
+# Среда разработки паттерна: docker compose up --build
+# Пароли — только для локального стенда; в кластере они задаются Secret.
+x-service: &service
+  build: .
+  restart: unless-stopped
+  depends_on: [postgres, audit]
+  environment: &common-env
+    DB_HOST: postgres
+    AUDIT_URL: http://audit:8000
+    RANGER_URL: http://emulator:8000
+    RANGER_SERVICE: hadoopdev
+    RANGER_PASSWORD: rangerpass
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: pattern
+      POSTGRES_USER: pattern_admin
+      POSTGRES_PASSWORD: admin-dev
+      ACCESS_DB_PASSWORD: access-dev
+      GUARD_DB_PASSWORD: guard-dev
+      RECONCILER_DB_PASSWORD: reconciler-dev
+      AUDIT_DB_PASSWORD: audit-dev
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "redis-dev"]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin-dev
+      KC_HOSTNAME: http://keycloak:8080
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    ports: ["8180:8080"]
+
+  emulator:
+    <<: *service
+    depends_on: []
+    build: {context: ., args: {SERVICE: emulator}}
+
+  audit:
+    <<: *service
+    depends_on: [postgres]
+    build: {context: ., args: {SERVICE: audit}}
+    environment:
+      <<: *common-env
+      DB_USER: audit
+      DB_PASSWORD: audit-dev
+
+  access-service:
+    <<: *service
+    depends_on: [postgres, redis, keycloak, audit, policy-guard]
+    build: {context: ., args: {SERVICE: access_service}}
+    environment:
+      <<: *common-env
+      DB_USER: access_service
+      DB_PASSWORD: access-dev
+      REDIS_URL: redis://:redis-dev@redis:6379/0
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_CLIENT_SECRET: access-service-dev-secret
+      HDFS_URL: http://emulator:8000
+      GUARD_URL: http://policy-guard:8000
+      SNAPSHOT_MAX_AGE: "300"
+      ATTRS_TTL: "60"
+    ports: ["8080:8000"]
+
+  policy-guard:
+    <<: *service
+    build: {context: ., args: {SERVICE: policy_guard}}
+    environment:
+      <<: *common-env
+      DB_USER: policy_guard
+      DB_PASSWORD: guard-dev
+      GUARD_POLL_PERIOD: "30"
+
+  reconciler:
+    <<: *service
+    build: {context: ., args: {SERVICE: reconciler}}
+    environment:
+      <<: *common-env
+      DB_USER: reconciler
+      DB_PASSWORD: reconciler-dev
+      RECONCILE_PERIOD: "600"
