@@ -1,0 +1,48 @@
+# Эмулятор управляемой среды (Ranger Admin и WebHDFS) — тестовый стенд,
+# не входит в паттерн. Состояние хранится в памяти, поэтому одна реплика.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: emulator
+  namespace: bigdata-security
+  labels: {app: emulator}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: emulator}
+  template:
+    metadata:
+      labels: {app: emulator}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: emulator
+          image: pattern/emulator:1.0
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8000}]
+          env:
+            - {name: RANGER_SERVICE, value: hadoopdev}
+            - name: RANGER_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: pattern-secrets, key: RANGER_PASSWORD}
+          readinessProbe:
+            httpGet: {path: /health/ready, port: 8000}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 250m, memory: 192Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: emulator
+  namespace: bigdata-security
+spec:
+  selector: {app: emulator}
+  ports: [{port: 8000, targetPort: 8000}]

@@ -1,0 +1,67 @@
+# Сервис доступа: PEP и PDP паттерна, единственная точка входа субъекта.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: access-service
+  namespace: bigdata-security
+  labels: {app: access-service}
+spec:
+  replicas: 3                       # реплики взаимозаменяемы
+  selector:
+    matchLabels: {app: access-service}
+  template:
+    metadata:
+      labels: {app: access-service}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: access-service
+          image: pattern/access-service:1.0
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8000}]
+          envFrom:
+            - configMapRef: {name: pattern-config}
+          env:
+            - {name: DB_USER, value: access_service}
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  {name: pattern-secrets, key: ACCESS_DB_PASSWORD}
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef: {name: pattern-secrets, key: REDIS_URL}
+            - name: KEYCLOAK_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  {name: pattern-secrets, key: KEYCLOAK_CLIENT_SECRET}
+          # реплика с устаревшим снимком эталона не получает запросов
+          readinessProbe:
+            httpGet: {path: /health/ready, port: 8000}
+            periodSeconds: 5
+            failureThreshold: 1
+          livenessProbe:
+            httpGet: {path: /health/live, port: 8000}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: access-service
+  namespace: bigdata-security
+spec:
+  type: NodePort
+  selector: {app: access-service}
+  ports: [{port: 8000, targetPort: 8000, nodePort: 30080}]

@@ -1,0 +1,59 @@
+# Сервис верификации: проверка новых объектов и изменений политик (С1).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: policy-guard
+  namespace: bigdata-security
+  labels: {app: policy-guard}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: policy-guard}
+  template:
+    metadata:
+      labels: {app: policy-guard}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: policy-guard
+          image: pattern/policy-guard:1.0
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8000}]
+          envFrom:
+            - configMapRef: {name: pattern-config}
+          env:
+            - {name: DB_USER, value: policy_guard}
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: pattern-secrets, key: GUARD_DB_PASSWORD}
+            - name: RANGER_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: pattern-secrets, key: RANGER_PASSWORD}
+          readinessProbe:
+            httpGet: {path: /health/ready, port: 8000}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health/live, port: 8000}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 250m, memory: 192Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: policy-guard
+  namespace: bigdata-security
+spec:
+  selector: {app: policy-guard}
+  ports: [{port: 8000, targetPort: 8000}]

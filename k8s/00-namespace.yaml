@@ -1,0 +1,10 @@
+# Пространство имён паттерна: все объекты паттерна изолированы в нём,
+# права доступа, квоты и сетевые политики задаются на его уровне.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: bigdata-security
+  labels:
+    app.kubernetes.io/part-of: bigdata-access-pattern
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted

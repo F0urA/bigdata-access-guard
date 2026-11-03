@@ -1,0 +1,31 @@
+# Развёртывание паттерна одной командой: kubectl apply -k .
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: bigdata-security
+resources:
+  - k8s/00-namespace.yaml
+  - k8s/01-configmap.yaml
+  - k8s/02-secret.yaml
+  - k8s/postgres.yaml
+  - k8s/redis.yaml
+  - k8s/keycloak.yaml
+  - k8s/emulator.yaml
+  - k8s/audit.yaml
+  - k8s/policy-guard.yaml
+  - k8s/access-service.yaml
+  - k8s/reconciler.yaml
+  - k8s/networkpolicy.yaml
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  # схема, учётные записи сервисов и эталон для первичной инициализации
+  - name: postgres-init
+    files:
+      - db/01-schema.sql
+      - db/02-roles.sh
+      - db/03-seed.sql
+secretGenerator:
+  # область Keycloak содержит секрет клиента и пароли тестовых субъектов
+  - name: keycloak-realm
+    files:
+      - keycloak/realm-bigdata.json

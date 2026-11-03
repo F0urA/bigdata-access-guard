@@ -1,0 +1,59 @@
+# Сервис сверки: сверка с эталонным перечнем и откат (С2).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reconciler
+  namespace: bigdata-security
+  labels: {app: reconciler}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: reconciler}
+  template:
+    metadata:
+      labels: {app: reconciler}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: reconciler
+          image: pattern/reconciler:1.0
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8000}]
+          envFrom:
+            - configMapRef: {name: pattern-config}
+          env:
+            - {name: DB_USER, value: reconciler}
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: pattern-secrets, key: RECONCILER_DB_PASSWORD}
+            - name: RANGER_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: pattern-secrets, key: RANGER_PASSWORD}
+          readinessProbe:
+            httpGet: {path: /health/ready, port: 8000}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health/live, port: 8000}
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: 250m, memory: 192Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: reconciler
+  namespace: bigdata-security
+spec:
+  selector: {app: reconciler}
+  ports: [{port: 8000, targetPort: 8000}]

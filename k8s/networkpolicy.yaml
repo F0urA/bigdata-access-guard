@@ -1,0 +1,99 @@
+# Сетевые политики пространства имён: всё, что не разрешено явно,
+# запрещено. Субъект может обратиться только к access-service и
+# к Keycloak за токеном; прямой доступ к хранилищу (эмулятору HDFS)
+# закрыт — это условие применения паттерна (пункт 2.1.1).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: bigdata-security
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-subjects
+  namespace: bigdata-security
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app, operator: In, values: [access-service, keycloak]}
+  ingress:
+    - ports: [{port: 8000}, {port: 8080}, {port: 9000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hdfs-only-from-pattern
+  namespace: bigdata-security
+spec:
+  podSelector:
+    matchLabels: {app: emulator}
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [access-service, policy-guard, reconciler]
+      ports: [{port: 8000}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: stores-from-services
+  namespace: bigdata-security
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app, operator: In, values: [postgres, redis]}
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: access-service}}
+      ports: [{port: 5432}, {port: 6379}]
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [policy-guard, reconciler, audit]
+      ports: [{port: 5432}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: internal-services
+  namespace: bigdata-security
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app, operator: In, values: [policy-guard, audit]}
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [access-service, policy-guard, reconciler]
+      ports: [{port: 8000}]
+---
+# сбор метрик системой мониторинга из пространства имён monitoring
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus
+  namespace: bigdata-security
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: [access-service, policy-guard, reconciler, audit]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports: [{port: 8000}]
