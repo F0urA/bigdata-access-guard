@@ -1,12 +1,13 @@
 # Единый образ для сервисов паттерна; сервис выбирается аргументом сборки:
 #   docker build --build-arg SERVICE=access_service -t pattern/access-service:1.0 .
 FROM python:3.12-slim
-ARG SERVICE
-ENV SERVICE=${SERVICE} PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
     UVICORN_HOST=0.0.0.0 UVICORN_PORT=8000
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+ARG SERVICE
+ENV SERVICE=${SERVICE}
 COPY common/ common/
 COPY ${SERVICE}/ ${SERVICE}/
 # процесс сервиса работает от непривилегированного пользователя

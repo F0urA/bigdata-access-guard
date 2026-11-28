@@ -45,3 +45,35 @@ TOKEN=$(curl -s -d grant_type=password -d client_id=hdfs-cli \
 curl -H "Authorization: Bearer $TOKEN" \
   "http://$(minikube ip):30080/webhdfs/v1/data/marts/sales/report.parquet?op=OPEN"
 ```
+
+## Развёртывание и мониторинг
+
+На сервере Debian требуются Docker, Minikube, kubectl и OpenSSL. Команда `sh deploy.sh` собирает пять образов на хосте, загружает их в Minikube, применяет манифесты и развёртывает мониторинг в пространстве `monitoring`. Для NetworkPolicy нужен CNI Calico. Скрипт создаёт кластер, только если Minikube ещё не запущен. Для повторной установки только мониторинга: `sh monitoring/deploy.sh`.
+
+В составе мониторинга: Prometheus (NodePort 30090, хранение на PVC 5 ГиБ, срок хранения 7 суток), Grafana (NodePort 30300) и kube-state-metrics. Панель `Мониторинг паттерна безопасности` содержит решения доступа, задержку, возраст эталона, циклы guard, расхождения reconciler, аудит, CPU, память, перезапуски и доступность сбора метрик. Prometheus автоматически обнаруживает все реплики микросервисов. Правила `ReconcilerStale`, `ReconcilerUnavailable` и `PatternTargetDown` видны в Prometheus в разделе Alerts; внешний канал доставки оповещений не настроен.
+
+Пароль администратора Grafana создаётся при первом развёртывании. Получить его на сервере:
+
+```sh
+kubectl -n monitoring get secret grafana-credentials -o jsonpath='{.data.password}' | base64 -d; echo
+```
+
+Вход в Grafana — `admin`. Доступ можно организовать через SSH-туннель, используя IP узла из `minikube ip` (на локальном компьютере подставить его в команду):
+
+```sh
+ssh -L 3000:<MINIKUBE_IP>:30300 -L 9090:<MINIKUBE_IP>:30090 root@10.24.252.202
+```
+
+После подключения открыть `http://localhost:3000` для Grafana и `http://localhost:9090` для Prometheus. Аналогично доступны NodePort 30080 (сервис доступа) и 30180 (Keycloak). Keycloak и пароли субъектов, эмулятор и сетевые настройки рассчитаны на учебный стенд. Панель Grafana задаётся файлом `monitoring/dashboard.json`; изменения в Grafana без отдельного сохранения могут потеряться при пересоздании пода.
+
+### Проверка
+
+```sh
+python -m pytest tests -q
+# Дополнительно: настоящая инициализированная PostgreSQL с правами policy_guard
+TEST_GUARD_DATABASE_URL='postgresql://policy_guard:...@HOST:5432/pattern' python -m pytest tests -q
+kubectl -n bigdata-security get pods
+kubectl -n monitoring get pods,pvc
+```
+
+Интеграционный тест PostgreSQL пропускается, если переменная не задана. Приёмочные эксперименты С1 и С2 изменяют данные учебного стенда, а проверка отказа Redis временно прерывает обработку запросов; выполнять их следует в тестовой среде. PostgreSQL хранит данные на отдельном PVC. Эмулятор и Keycloak в режиме разработки не предназначены для постоянного хранения состояния после пересоздания их подов.

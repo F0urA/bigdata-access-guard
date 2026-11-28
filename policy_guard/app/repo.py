@@ -28,9 +28,9 @@ class GuardRepo:
             " WHERE path = %s", (path,))
 
     async def objects(self, state=None):
-        rows = await self._rows(
-            "SELECT path, category, state FROM objects"
-            " WHERE %s IS NULL OR state = %s", (state, state))
+        sql = "SELECT path, category, state FROM objects"
+        rows = await self._rows(sql if state is None else sql + " WHERE state = %s",
+                                () if state is None else (state,))
         return [{"path": p, "category": c, "state": s} for p, c, s in rows]
 
     async def permitted_groups(self, category, action):

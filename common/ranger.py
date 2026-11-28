@@ -32,11 +32,12 @@ class RangerAdmin:
         params = {"pluginId": self.plugin_id}
         if last_known_version is not None:
             params["lastKnownVersion"] = last_known_version
-        resp = await self._call(
-            "GET", "/plugins/policies/download/" + self.service,
-            params=params)
+        resp = await self.http.request(
+            "GET", self.base + "/plugins/policies/download/" + self.service,
+            auth=self.auth, params=params)
         if resp.status_code == 304:
             return None
+        resp.raise_for_status()
         body = resp.json()
         return body["policyVersion"], body.get("policies", [])
 
