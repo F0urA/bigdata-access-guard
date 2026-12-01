@@ -29,47 +29,109 @@ data:
     global: {scrape_interval: 15s, evaluation_interval: 15s}
     rule_files: [/etc/prometheus/rules.yml]
     scrape_configs:
+    # микросервисы паттерна: каждая реплика обнаруживается автоматически
     - job_name: pattern
       kubernetes_sd_configs:
       - role: pod
         namespaces: {names: [bigdata-security]}
       relabel_configs:
-      - {source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape], action: keep, regex: 'true'}
-      - {source_labels: [__meta_kubernetes_pod_phase], action: keep, regex: Running}
-      - {source_labels: [__meta_kubernetes_pod_name], target_label: pod}
-      - {source_labels: [__meta_kubernetes_pod_label_app], target_label: service}
-      - {target_label: __metrics_path__, replacement: /metrics/}
+      # только поды с аннотацией prometheus.io/scrape: "true"
+      - source_labels:
+        - __meta_kubernetes_pod_annotation_prometheus_io_scrape
+        action: keep
+        regex: 'true'
+      - source_labels: [__meta_kubernetes_pod_phase]
+        action: keep
+        regex: Running
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+      - source_labels: [__meta_kubernetes_pod_label_app]
+        target_label: service
+      # приложение метрик FastAPI отвечает по адресу со слешем
+      - target_label: __metrics_path__
+        replacement: /metrics/
+    # состояние подов: готовность, перезапуски
     - job_name: kube-state-metrics
       static_configs:
       - targets: ['kube-state-metrics:8080']
+    # CPU и память контейнеров (cAdvisor через API-сервер)
     - job_name: cadvisor
       scheme: https
       bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
-      tls_config: {ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt}
+      tls_config:
+        ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
       kubernetes_sd_configs:
       - {role: node}
       relabel_configs:
-      - {target_label: __address__, replacement: 'kubernetes.default.svc:443'}
-      - {source_labels: [__meta_kubernetes_node_name], target_label: __metrics_path__, regex: '(.+)', replacement: '/api/v1/nodes/${1}/proxy/metrics/cadvisor'}
+      - target_label: __address__
+        replacement: 'kubernetes.default.svc:443'
+      - source_labels: [__meta_kubernetes_node_name]
+        target_label: __metrics_path__
+        regex: '(.+)'
+        replacement: '/api/v1/nodes/${1}/proxy/metrics/cadvisor'
   rules.yml: |
     groups:
+    # работоспособность самого паттерна
     - name: pattern-alerts
       rules:
+      # порог = RECONCILE_PERIOD (600 с) + 60 с
       - alert: ReconcilerStale
         expr: time() - reconcile_last_success_timestamp_seconds > 660
         for: 1m
         labels: {severity: critical}
-        annotations: {summary: Reconciliation has not succeeded within the expected period}
+        annotations:
+          summary: Сверка не выполнялась дольше периода сверки
       - alert: ReconcilerUnavailable
-        expr: absent(up{job="pattern",service="reconciler"} == 1)
+        expr: absent(up{job="pattern", service="reconciler"} == 1)
         for: 1m
         labels: {severity: critical}
-        annotations: {summary: Reconciler metrics unavailable}
+        annotations:
+          summary: Метрики reconciler недоступны
       - alert: PatternTargetDown
         expr: up{job="pattern"} == 0
         for: 1m
         labels: {severity: warning}
-        annotations: {summary: Microservice metrics unavailable}
+        annotations:
+          summary: Метрики микросервиса недоступны
+      - alert: GuardCycleErrors
+        expr: increase(guard_cycles_total{result="error"}[5m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: policy-guard не может опросить Ranger Admin
+    # срабатывания механизма защиты по сценариям угрозы
+    - name: threat-alerts
+      rules:
+      # С1: policy-guard закрыл право, открытое политикой
+      - alert: InheritanceFixed
+        expr: >-
+          sum(increase(audit_events_total{
+          kind=~"inheritance_fixed|policy_restored"}[10m])) > 0
+        labels: {severity: high, scenario: C1}
+        annotations:
+          summary: Исправлено ошибочное наследование политики
+      # С2: восстановлено членство неактивной учётной записи
+      - alert: InactiveSubjectRestored
+        expr: >-
+          sum(increase(
+          audit_events_total{kind="inactive_member"}[10m])) > 0
+        labels: {severity: high, scenario: C2}
+        annotations:
+          summary: Неактивная запись снова в группах
+      # С3: снимок эталона старше SNAPSHOT_MAX_AGE (300 с)
+      - alert: AccessSnapshotStale
+        expr: max(access_snapshot_age_seconds) > 300
+        labels: {severity: critical, scenario: C3}
+        annotations:
+          summary: Снимок эталона устарел, запросы отклоняются
+      # С3: нет ни одной готовой реплики точки входа
+      - alert: AccessServiceNoReadyReplicas
+        expr: >-
+          sum(kube_pod_status_ready{namespace="bigdata-security",
+          pod=~"access-service-.*", condition="true"}) == 0
+        for: 30s
+        labels: {severity: critical, scenario: C3}
+        annotations:
+          summary: Нет готовых реплик access-service
 ---
 apiVersion: apps/v1
 kind: Deployment

@@ -2,7 +2,7 @@
   "uid": "course-pattern",
   "title": "Мониторинг паттерна безопасности",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "15s",
   "time": {
     "from": "now-1h",
@@ -11,11 +11,80 @@
   "panels": [
     {
       "id": 1,
+      "title": "Готовые реплики access-service",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum(kube_pod_status_ready{namespace=\"bigdata-security\",pod=~\"access-service-.*\",condition=\"true\"})",
+          "refId": "A",
+          "legendFormat": "__auto"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Отказы по этапам за 15 мин",
+      "type": "bargauge",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "expr": "sum by (stage) (increase(access_decisions_total{result=\"denied\"}[15m]))",
+          "refId": "A",
+          "legendFormat": "__auto"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
       "title": "Решения доступа",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 5,
         "w": 12,
         "h": 8
       },
@@ -38,12 +107,12 @@
       }
     },
     {
-      "id": 2,
+      "id": 4,
       "title": "Время проверки p95",
       "type": "timeseries",
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 5,
         "w": 12,
         "h": 8
       },
@@ -66,12 +135,12 @@
       }
     },
     {
-      "id": 3,
+      "id": 5,
       "title": "Возраст снимка эталона",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 13,
         "w": 12,
         "h": 8
       },
@@ -94,12 +163,12 @@
       }
     },
     {
-      "id": 4,
+      "id": 6,
       "title": "Циклы проверки политик",
       "type": "timeseries",
       "gridPos": {
         "x": 12,
-        "y": 8,
+        "y": 13,
         "w": 12,
         "h": 8
       },
@@ -122,12 +191,12 @@
       }
     },
     {
-      "id": 5,
+      "id": 7,
       "title": "Расхождения при сверке",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 16,
+        "y": 21,
         "w": 12,
         "h": 8
       },
@@ -150,12 +219,12 @@
       }
     },
     {
-      "id": 6,
+      "id": 8,
       "title": "Возраст последней успешной сверки",
       "type": "timeseries",
       "gridPos": {
         "x": 12,
-        "y": 16,
+        "y": 21,
         "w": 12,
         "h": 8
       },
@@ -178,12 +247,12 @@
       }
     },
     {
-      "id": 7,
+      "id": 9,
       "title": "События аудита",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 29,
         "w": 12,
         "h": 8
       },
@@ -206,12 +275,12 @@
       }
     },
     {
-      "id": 8,
+      "id": 10,
       "title": "CPU контейнеров",
       "type": "timeseries",
       "gridPos": {
         "x": 12,
-        "y": 24,
+        "y": 29,
         "w": 12,
         "h": 8
       },
@@ -234,12 +303,12 @@
       }
     },
     {
-      "id": 9,
+      "id": 11,
       "title": "Память контейнеров",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 32,
+        "y": 37,
         "w": 12,
         "h": 8
       },
@@ -262,12 +331,12 @@
       }
     },
     {
-      "id": 10,
+      "id": 12,
       "title": "Перезапуски контейнеров",
       "type": "timeseries",
       "gridPos": {
         "x": 12,
-        "y": 32,
+        "y": 37,
         "w": 12,
         "h": 8
       },
@@ -290,12 +359,12 @@
       }
     },
     {
-      "id": 11,
+      "id": 13,
       "title": "Доступность метрик",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 40,
+        "y": 45,
         "w": 12,
         "h": 8
       },
