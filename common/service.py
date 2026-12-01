@@ -9,6 +9,8 @@ def create_app(name, lifespan=None):
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    # WebHDFS использует токен делегирования в query string DataNode.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     app = FastAPI(title=name, lifespan=lifespan)
     app.mount("/metrics", make_asgi_app())
 

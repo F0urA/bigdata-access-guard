@@ -1,0 +1,4 @@
+pattern/audit:ubi148-secure 6f8df2773b04
+pattern/reconciler:ubi148-secure efc392df2dc3
+pattern/access-service:ubi148-secure 7d2a2e30a94b
+pattern/policy-guard:ubi148-secure e858ee5cfee9

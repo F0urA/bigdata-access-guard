@@ -74,9 +74,10 @@ data:
     # работоспособность самого паттерна
     - name: pattern-alerts
       rules:
-      # порог = RECONCILE_PERIOD (600 с) + 60 с
       - alert: ReconcilerStale
-        expr: time() - reconcile_last_success_timestamp_seconds > 660
+        expr: >-
+          (time() - reconcile_last_success_timestamp_seconds > reconcile_period_seconds + 60)
+          and (time() - reconcile_started_timestamp_seconds > reconcile_period_seconds + 60)
         for: 1m
         labels: {severity: critical}
         annotations:
@@ -97,7 +98,30 @@ data:
         expr: increase(guard_cycles_total{result="error"}[5m]) > 0
         labels: {severity: warning}
         annotations:
-          summary: policy-guard не может опросить Ranger Admin
+          summary: Цикл сверки политик завершился ошибкой
+      - alert: GuardRangerAdminUnavailable
+        expr: guard_ranger_admin_up == 0
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: Policy-guard не получил пригодный снимок Ranger Admin
+      - alert: RangerPolicyDrift
+        expr: guard_ranger_excess_paths > 0
+        for: 1m
+        labels: {severity: high}
+        annotations:
+          summary: Найдены потенциально лишние разрешения Ranger
+      - alert: AccessHDFSStreamErrors
+        expr: increase(access_hdfs_stream_errors_total[5m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: Ошибка при передаче потока HDFS клиенту
+      - alert: KubeStateMetricsUnavailable
+        expr: absent(up{job="kube-state-metrics"} == 1)
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: Не собираются метрики состояния Kubernetes
     # срабатывания механизма защиты по сценариям угрозы
     - name: threat-alerts
       rules:
@@ -113,25 +137,40 @@ data:
       - alert: InactiveSubjectRestored
         expr: >-
           sum(increase(
-          audit_events_total{kind="inactive_member"}[10m])) > 0
+          audit_events_total{kind=~"inactive_member|inactive_account"}[10m])) > 0
         labels: {severity: high, scenario: C2}
         annotations:
           summary: Неактивная запись снова в группах
-      # С3: снимок эталона старше SNAPSHOT_MAX_AGE (300 с)
       - alert: AccessSnapshotStale
-        expr: max(access_snapshot_age_seconds) > 300
-        labels: {severity: critical, scenario: C3}
+        expr: access_snapshot_age_seconds > access_snapshot_max_age_seconds
+        labels: {severity: warning, scenario: C3}
         annotations:
-          summary: Снимок эталона устарел, запросы отклоняются
-      # С3: нет ни одной готовой реплики точки входа
+          summary: Снимок эталона устарел у реплики access-service
+      - alert: AccessServiceDegraded
+        expr: >-
+          (kube_deployment_status_replicas_available{namespace="bigdata-security",deployment="access-service"} > 0)
+          and on(namespace,deployment)
+          (kube_deployment_status_replicas_available{namespace="bigdata-security",deployment="access-service"}
+          < on(namespace,deployment) kube_deployment_spec_replicas{namespace="bigdata-security",deployment="access-service"})
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: У access-service доступны не все реплики
       - alert: AccessServiceNoReadyReplicas
         expr: >-
-          sum(kube_pod_status_ready{namespace="bigdata-security",
-          pod=~"access-service-.*", condition="true"}) == 0
+          (kube_deployment_status_replicas_available{namespace="bigdata-security",deployment="access-service"} == 0)
+          and on(namespace,deployment)
+          (kube_deployment_spec_replicas{namespace="bigdata-security",deployment="access-service"} > 0)
         for: 30s
         labels: {severity: critical, scenario: C3}
         annotations:
           summary: Нет готовых реплик access-service
+      - alert: AccessDeploymentMissingMetrics
+        expr: absent(kube_deployment_status_replicas_available{namespace="bigdata-security",deployment="access-service"})
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: Ряд состояния Deployment access-service отсутствует
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -232,6 +271,9 @@ rules:
 - apiGroups: ['']
   resources: [pods]
   verbs: [list, watch]
+- apiGroups: [apps]
+  resources: [deployments]
+  verbs: [list, watch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -252,7 +294,7 @@ spec:
       containers:
       - name: kube-state-metrics
         image: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.15.0
-        args: ['--resources=pods', '--namespaces=bigdata-security']
+        args: ['--resources=pods,deployments', '--namespaces=bigdata-security']
         ports: [{containerPort: 8080}]
         resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {cpu: 250m, memory: 128Mi}}
 ---

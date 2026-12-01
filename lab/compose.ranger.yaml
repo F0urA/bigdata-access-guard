@@ -1,0 +1,59 @@
+name: ubi148-ranger
+services:
+  ranger-db:
+    image: ${LAB_POSTGRES_IMAGE:-postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bbfffb3dd53ff556325114b08afb6d}
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/lab/postgres-password
+    volumes:
+      - ./state/ranger/postgres-password:/run/lab/postgres-password:ro
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, postgres]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks: [admin]
+    mem_limit: 512m
+  ranger:
+    image: apache/ranger:2.7.0@sha256:76c176e8a0e44f41d8633d36cdb3984133e72ee0291508abe7ee51d2c0023f2a
+    entrypoint: [bash, /lab/ranger-admin.sh]
+    environment:
+      RANGER_DB_TYPE: postgres
+    volumes:
+      - ./ranger-admin.sh:/lab/ranger-admin.sh:ro
+      - ./ranger-kerberos.py:/lab/ranger-kerberos.py:ro
+      - ./ranger-check.py:/lab/ranger-check.py:ro
+      - ./state/ranger/install.properties:/run/lab/install.properties:ro
+      - ./state/ranger/ranger.keytab:/run/lab/ranger.keytab:ro
+      - ./krb5.conf:/etc/krb5.conf:ro
+    depends_on:
+      ranger-db: {condition: service_healthy}
+    networks:
+      admin: {}
+      backend:
+        aliases: [ranger.lab.test]
+    mem_limit: 1152m
+  ranger-usersync:
+    profiles: [usersync]
+    image: ubi148-ranger-usersync:2.7.0
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        if [ ! -f "$$RANGER_HOME/.setupDone" ]; then
+          cp /run/lab/usersync.properties "$$RANGER_HOME/usersync/install.properties"
+        fi
+        exec /home/ranger/scripts/ranger-usersync.sh
+    depends_on: [ranger]
+    volumes:
+      - ./state/ranger/usersync.properties:/run/lab/usersync.properties:ro
+    networks: [backend]
+    mem_limit: 512m
+networks:
+  admin:
+    internal: true
+  backend:
+    name: ubi148-backend
+    external: true
+volumes:
+  database: {}

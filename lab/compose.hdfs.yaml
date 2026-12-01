@@ -1,0 +1,121 @@
+name: ubi148hdfs
+services:
+  kdc:
+    build:
+      context: .
+      dockerfile: Dockerfile.directory
+      target: kdc
+    hostname: kdc.lab.test
+    entrypoint: [sh, /lab/kdc.sh]
+    volumes:
+      - ./kdc.sh:/lab/kdc.sh:ro
+      - ./krb5.conf:/etc/krb5.conf:ro
+      - ./kdc.conf:/etc/krb5kdc/kdc.conf:ro
+      - ./state/kdc-password:/run/lab/kdc-password:ro
+      - ./state/nn:/out/nn
+      - ./state/dn:/out/dn
+      - ./state/gateway:/out/gateway
+      - ./state/ranger:/out/ranger
+      - kdc:/var/lib/krb5kdc
+    networks:
+      backend:
+        aliases: [kdc.lab.test]
+    healthcheck:
+      test: [CMD-SHELL, 'kinit -kt /out/gateway/gateway.keytab gateway@LAB.TEST']
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    mem_limit: 96m
+  ldap:
+    build:
+      context: .
+      dockerfile: Dockerfile.directory
+      target: ldap
+    hostname: ldap.lab.test
+    entrypoint: [sh, /lab/ldap.sh]
+    volumes:
+      - ./ldap.sh:/lab/ldap.sh:ro
+      - ./state/ldap:/run/lab:ro
+      - ldap:/var/lib/ldap
+    networks:
+      backend:
+        aliases: [ldap.lab.test]
+    healthcheck:
+      test: [CMD, ldapsearch, -x, -LLL, -H, 'ldap://localhost:389', -b, 'dc=lab,dc=test', -s, base, dn]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    mem_limit: 256m
+    ulimits:
+      nofile: {soft: 1024, hard: 1024}
+  namenode:
+    image: ${LAB_HADOOP_IMAGE:-apache/hadoop:3.3.6@sha256:62a22627f35a1bbf29c721192c02fe311c93749cc43d51df01792b2ac40ff144}
+    hostname: namenode.lab.test
+    user: '1000:1000'
+    entrypoint: [sh, /lab/hadoop.sh, namenode]
+    environment:
+      HADOOP_CONF_DIR: /lab/config
+      HADOOP_HEAPSIZE_MAX: 768m
+    volumes:
+      - ./hadoop.sh:/lab/hadoop.sh:ro
+      - ./state/config:/lab/config:ro
+      - ./state/nn:/lab/keys:ro
+      - ./state/ranger-plugin:/lab/ranger-plugin:ro
+      - ./krb5.conf:/etc/krb5.conf:ro
+      - ./state/nn-data:/lab/data
+    networks:
+      backend:
+        aliases: [namenode.lab.test]
+    depends_on:
+      kdc: {condition: service_healthy}
+      ldap: {condition: service_healthy}
+    mem_limit: 1400m
+  datanode:
+    image: ${LAB_HADOOP_IMAGE:-apache/hadoop:3.3.6@sha256:62a22627f35a1bbf29c721192c02fe311c93749cc43d51df01792b2ac40ff144}
+    hostname: datanode.lab.test
+    user: '1000:1000'
+    entrypoint: [sh, /lab/hadoop.sh, datanode]
+    environment:
+      HADOOP_CONF_DIR: /lab/config
+      HADOOP_HEAPSIZE_MAX: 512m
+    volumes:
+      - ./hadoop.sh:/lab/hadoop.sh:ro
+      - ./state/config:/lab/config:ro
+      - ./state/dn:/lab/keys:ro
+      - ./krb5.conf:/etc/krb5.conf:ro
+      - ./state/dn-data:/lab/data
+    networks:
+      backend:
+        aliases: [datanode.lab.test]
+    depends_on:
+      namenode: {condition: service_started}
+      kdc: {condition: service_healthy}
+    mem_limit: 960m
+  webhdfs-check:
+    profiles: [acceptance]
+    build:
+      context: .
+      dockerfile: Dockerfile.probe
+    user: '1000:1000'
+    environment:
+      PYTHONPATH: /opt/pattern
+      PYTHONDONTWRITEBYTECODE: '1'
+    command: [python3, /lab/check_webhdfs.py]
+    volumes:
+      - ./check_webhdfs.py:/lab/check_webhdfs.py:ro
+      - ./state/gateway:/lab/keys:ro
+      - ./krb5.conf:/etc/krb5.conf:ro
+      - ../access_service:/opt/pattern/access_service:ro
+    networks:
+      backend:
+        ipv4_address: 172.30.148.20
+    mem_limit: 128m
+networks:
+  backend:
+    name: ubi148-backend
+    internal: true
+    ipam:
+      config: [{subnet: 172.30.148.0/24}]
+volumes:
+  kdc: {}
+  ldap: {}

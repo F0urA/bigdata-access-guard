@@ -39,6 +39,25 @@ class GuardRepo:
             + " AND category = %s AND action = %s", (category, action))
         return {r[0] for r in rows}
 
+    async def policy_reference(self):
+        """Категории и матрица из одного согласованного снимка PostgreSQL."""
+        async with await psycopg.AsyncConnection.connect(self.dsn) as conn:
+            await conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            cur = await conn.execute("SELECT version FROM matrix_versions WHERE active")
+            row = await cur.fetchone()
+            if row is None:
+                raise RuntimeError("нет активной версии эталона")
+            (version,) = row
+            cur = await conn.execute("SELECT path, category FROM objects ORDER BY path")
+            objects = await cur.fetchall()
+            cur = await conn.execute(
+                "SELECT category, group_name FROM access_matrix WHERE version = %s AND action = 'read'",
+                (version,))
+            groups = {}
+            for category, group in await cur.fetchall():
+                groups.setdefault(category, set()).add(group)
+        return objects, groups
+
     async def verified_policies(self):
         rows = await self._rows(
             "SELECT DISTINCT ON (policy_id) policy_id, version, body"

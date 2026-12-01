@@ -1,0 +1,3 @@
+2026-12-01 19:22:47,158 INFO  [main] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [-1]
+2026-12-01 19:22:57,233 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-47] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [-1]
+2026-12-01 19:29:31,360 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-47] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [6]

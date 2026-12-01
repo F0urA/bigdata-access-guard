@@ -1,4 +1,6 @@
 """Этапы 1–5 комплексной проверки запроса (таблица 9)."""
+import re
+
 import jwt
 
 # операции WebHDFS и действия эталонной матрицы; операция, которой
@@ -19,21 +21,25 @@ class Denied(Exception):
         self.status, self.stage, self.reason = status, stage, reason
 
 
-def verify_token(token, jwks, issuer, audience):
+def verify_token(token, jwks, issuer, audience, *, with_subject_id=False):
     """Этап 1: подпись и срок действия токена Keycloak."""
     if not token:
         raise Denied(401, 1, "токен доступа не предъявлен")
     try:
         key = jwks.get_signing_key_from_jwt(token).key
-        claims = jwt.decode(token, key, algorithms=["RS256"],
-                            issuer=issuer, audience=audience)
+        claims = jwt.decode(
+            token, key, algorithms=["RS256"], issuer=issuer, audience=audience,
+            options={"require": ["exp", "iat", "iss", "aud", "sub",
+                                 "preferred_username"]})
     except jwt.PyJWKClientConnectionError:
         raise Denied(503, 1, "ключи области Keycloak недоступны")
-    except jwt.PyJWTError as exc:
-        raise Denied(401, 1, "токен отклонён: %s" % exc)
-    if not claims.get("preferred_username"):
-        raise Denied(401, 1, "в токене нет имени субъекта")
-    return claims["preferred_username"]
+    except jwt.PyJWTError:
+        raise Denied(401, 1, "токен отклонён")
+    login, subject_id = claims["preferred_username"], claims["sub"]
+    if (not isinstance(login, str) or not re.fullmatch(r"[a-z][a-z0-9._-]{0,63}", login)
+            or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", subject_id)):
+        raise Denied(401, 1, "недопустимый идентификатор субъекта")
+    return (login, subject_id) if with_subject_id else login
 
 
 def check_ready(snapshot, subject, obj):

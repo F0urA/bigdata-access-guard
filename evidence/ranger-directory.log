@@ -1,0 +1,2 @@
+Ranger Admin HTTP 200, serviceDef=hdfs
+Ranger directory HTTP 200, memberships=[('petrov', 'analysts'), ('sidorova', 'pdn_operators')]

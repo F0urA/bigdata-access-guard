@@ -1,0 +1,315 @@
+ Container ubi148-gateway-check-keycloak-1  Recreate
+ Container ubi148-gateway-check-keycloak-1  Recreated
+ Container ubi148-gateway-check-keycloak-1  Starting
+ Container ubi148-gateway-check-keycloak-1  Started
+ Container ubi148-gateway-check-keycloak-1  Running
+ Container ubi148-gateway-check-redis-1  Created
+ Container ubi148-gateway-check-postgres-1  Created
+ Container ubi148-gateway-check-audit-1  Created
+ Container ubi148-gateway-check-access-service-1  Created
+ Container ubi148-gateway-check-redis-1  Starting
+ Container ubi148-gateway-check-postgres-1  Starting
+ Container ubi148-gateway-check-redis-1  Started
+ Container ubi148-gateway-check-postgres-1  Started
+ Container ubi148-gateway-check-postgres-1  Waiting
+ Container ubi148-gateway-check-postgres-1  Healthy
+ Container ubi148-gateway-check-audit-1  Starting
+ Container ubi148-gateway-check-audit-1  Started
+ Container ubi148-gateway-check-postgres-1  Waiting
+ Container ubi148-gateway-check-postgres-1  Healthy
+ Container ubi148-gateway-check-access-service-1  Starting
+ Container ubi148-gateway-check-access-service-1  Started
+ Container ubi148-gateway-check-keycloak-1  Waiting
+ Container ubi148-gateway-check-audit-1  Waiting
+ Container ubi148-gateway-check-access-service-1  Waiting
+ Container ubi148-gateway-check-postgres-1  Waiting
+ Container ubi148-gateway-check-redis-1  Waiting
+ Container ubi148-gateway-check-postgres-1  Healthy
+ Container ubi148-gateway-check-keycloak-1  Healthy
+ Container ubi148-gateway-check-access-service-1  Healthy
+ Container ubi148-gateway-check-audit-1  Healthy
+ Container ubi148-gateway-check-redis-1  Healthy
+Traceback (most recent call last):
+  File "/usr/lib/python3/dist-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+    yield
+  File "/usr/lib/python3/dist-packages/httpx/_transports/default.py", line 250, in handle_request
+    resp = self._pool.handle_request(req)
+  File "/usr/lib/python3/dist-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    raise exc from None
+  File "/usr/lib/python3/dist-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    response = connection.handle_request(
+        pool_request.request
+    )
+  File "/usr/lib/python3/dist-packages/httpcore/_sync/connection.py", line 101, in handle_request
+    raise exc
+  File "/usr/lib/python3/dist-packages/httpcore/_sync/connection.py", line 78, in handle_request
+    stream = self._connect(request)
+  File "/usr/lib/python3/dist-packages/httpcore/_sync/connection.py", line 124, in _connect
+    stream = self._network_backend.connect_tcp(**kwargs)
+  File "/usr/lib/python3/dist-packages/httpcore/_backends/sync.py", line 207, in connect_tcp
+    with map_exceptions(exc_map):
+         ~~~~~~~~~~~~~~^^^^^^^^^
+  File "/usr/lib/python3.13/contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3/dist-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+    raise to_exc(exc) from exc
+httpcore.ConnectError: [Errno 111] Connection refused
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/lab/check_gateway.py", line 45, in <module>
+    main()
+    ~~~~^^
+  File "/lab/check_gateway.py", line 16, in main
+    missing = http.get(target, params={"op": "OPEN"})
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 1053, in get
+    return self.request(
+           ~~~~~~~~~~~~^
+        "GET",
+        ^^^^^^
+    ...<7 lines>...
+        extensions=extensions,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+        request,
+    ...<2 lines>...
+        history=[],
+    )
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+        request,
+        follow_redirects=follow_redirects,
+        history=history,
+    )
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+  File "/usr/lib/python3/dist-packages/httpx/_transports/default.py", line 249, in handle_request
+    with map_httpcore_exceptions():
+         ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.13/contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3/dist-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx.ConnectError: [Errno 111] Connection refused
+Запрос без JWT: HTTP 401
+Traceback (most recent call last):
+  File "/usr/lib/python3/dist-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+    yield
+  File "/usr/lib/python3/dist-packages/httpx/_transports/default.py", line 250, in handle_request
+    resp = self._pool.handle_request(req)
+  File "/usr/lib/python3/dist-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    raise exc from None
+  File "/usr/lib/python3/dist-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    response = connection.handle_request(
+        pool_request.request
+    )
+  File "/usr/lib/python3/dist-packages/httpcore/_sync/connection.py", line 101, in handle_request
+    raise exc
+  File "/usr/lib/python3/dist-packages/httpcore/_sync/connection.py", line 78, in handle_request
+    stream = self._connect(request)
+  File "/usr/lib/python3/dist-packages/httpcore/_sync/connection.py", line 124, in _connect
+    stream = self._network_backend.connect_tcp(**kwargs)
+  File "/usr/lib/python3/dist-packages/httpcore/_backends/sync.py", line 207, in connect_tcp
+    with map_exceptions(exc_map):
+         ~~~~~~~~~~~~~~^^^^^^^^^
+  File "/usr/lib/python3.13/contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3/dist-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+    raise to_exc(exc) from exc
+httpcore.ConnectError: [Errno 111] Connection refused
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/lab/check_gateway.py", line 45, in <module>
+    main()
+    ~~~~^^
+  File "/lab/check_gateway.py", line 20, in main
+    issued = http.post(issuer + "/protocol/openid-connect/token", data={
+        "grant_type": "password", "client_id": "hdfs-cli", "username": "petrov",
+        "password": source.read_text(encoding="ascii").strip(),
+    })
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 1144, in post
+    return self.request(
+           ~~~~~~~~~~~~^
+        "POST",
+        ^^^^^^^
+    ...<11 lines>...
+        extensions=extensions,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+        request,
+    ...<2 lines>...
+        history=[],
+    )
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+        request,
+        follow_redirects=follow_redirects,
+        history=history,
+    )
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+  File "/usr/lib/python3/dist-packages/httpx/_transports/default.py", line 249, in handle_request
+    with map_httpcore_exceptions():
+         ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.13/contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3/dist-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx.ConnectError: [Errno 111] Connection refused
+Запрос без JWT: HTTP 401
+Traceback (most recent call last):
+  File "/usr/lib/python3/dist-packages/httpx/_transports/default.py", line 101, in map_httpcore_exceptions
+    yield
+  File "/usr/lib/python3/dist-packages/httpx/_transports/default.py", line 250, in handle_request
+    resp = self._pool.handle_request(req)
+  File "/usr/lib/python3/dist-packages/httpcore/_sync/connection_pool.py", line 256, in handle_request
+    raise exc from None
+  File "/usr/lib/python3/dist-packages/httpcore/_sync/connection_pool.py", line 236, in handle_request
+    response = connection.handle_request(
+        pool_request.request
+    )
+  File "/usr/lib/python3/dist-packages/httpcore/_sync/connection.py", line 101, in handle_request
+    raise exc
+  File "/usr/lib/python3/dist-packages/httpcore/_sync/connection.py", line 78, in handle_request
+    stream = self._connect(request)
+  File "/usr/lib/python3/dist-packages/httpcore/_sync/connection.py", line 124, in _connect
+    stream = self._network_backend.connect_tcp(**kwargs)
+  File "/usr/lib/python3/dist-packages/httpcore/_backends/sync.py", line 207, in connect_tcp
+    with map_exceptions(exc_map):
+         ~~~~~~~~~~~~~~^^^^^^^^^
+  File "/usr/lib/python3.13/contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3/dist-packages/httpcore/_exceptions.py", line 14, in map_exceptions
+    raise to_exc(exc) from exc
+httpcore.ConnectError: [Errno 111] Connection refused
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/lab/check_gateway.py", line 45, in <module>
+    main()
+    ~~~~^^
+  File "/lab/check_gateway.py", line 20, in main
+    issued = http.post(issuer + "/protocol/openid-connect/token", data={
+        "grant_type": "password", "client_id": "hdfs-cli", "username": "petrov",
+        "password": source.read_text(encoding="ascii").strip(),
+    })
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 1144, in post
+    return self.request(
+           ~~~~~~~~~~~~^
+        "POST",
+        ^^^^^^^
+    ...<11 lines>...
+        extensions=extensions,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 825, in request
+    return self.send(request, auth=auth, follow_redirects=follow_redirects)
+           ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 914, in send
+    response = self._send_handling_auth(
+        request,
+    ...<2 lines>...
+        history=[],
+    )
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 942, in _send_handling_auth
+    response = self._send_handling_redirects(
+        request,
+        follow_redirects=follow_redirects,
+        history=history,
+    )
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 979, in _send_handling_redirects
+    response = self._send_single_request(request)
+  File "/usr/lib/python3/dist-packages/httpx/_client.py", line 1014, in _send_single_request
+    response = transport.handle_request(request)
+  File "/usr/lib/python3/dist-packages/httpx/_transports/default.py", line 249, in handle_request
+    with map_httpcore_exceptions():
+         ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.13/contextlib.py", line 162, in __exit__
+    self.gen.throw(value)
+    ~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3/dist-packages/httpx/_transports/default.py", line 118, in map_httpcore_exceptions
+    raise mapped_exc(message) from exc
+httpx.ConnectError: [Errno 111] Connection refused
+Запрос без JWT: HTTP 401
+Легитимное чтение: HTTP 200, bytes=31, sha256=fc25a47e3721d25ada459701e050cfd4df6494c9e83159e2712d60a3ec15de08
+ Container ubi148-ranger-ranger-1  Stopping
+ Container ubi148-ranger-ranger-1  Stopped
+Запрос без JWT: HTTP 401
+Легитимное чтение: HTTP 200, bytes=31, sha256=fc25a47e3721d25ada459701e050cfd4df6494c9e83159e2712d60a3ec15de08
+BEGIN
+SELECT 1
+INSERT 0 1
+INSERT 0 4
+INSERT 0 3
+INSERT 0 2
+UPDATE 1
+UPDATE 1
+COMMIT
+Запрос без JWT: HTTP 401
+Шлюз безопасно отклонил запрос: HTTP 403
+Отзыв из временной матрицы подтверждён при остановленном Ranger Admin
+BEGIN
+UPDATE 1
+UPDATE 1
+COMMIT
+ Container ubi148-ranger-ranger-db-1  Waiting
+ Container ubi148-ranger-ranger-db-1  Healthy
+ Container ubi148-ranger-ranger-1  Starting
+ Container ubi148-ranger-ranger-1  Started
+Запрос без JWT: HTTP 401
+Легитимное чтение: HTTP 200, bytes=31, sha256=fc25a47e3721d25ada459701e050cfd4df6494c9e83159e2712d60a3ec15de08
+ Container ubi148-gateway-check-redis-1  Stopping
+ Container ubi148-gateway-check-redis-1  Stopped
+Запрос без JWT: HTTP 401
+Шлюз безопасно отклонил запрос: HTTP 503
+ Container ubi148-gateway-check-redis-1  Starting
+ Container ubi148-gateway-check-redis-1  Started
+Запрос без JWT: HTTP 401
+Легитимное чтение: HTTP 200, bytes=31, sha256=fc25a47e3721d25ada459701e050cfd4df6494c9e83159e2712d60a3ec15de08
+ Container ubi148-gateway-check-postgres-1  Stopping
+ Container ubi148-gateway-check-postgres-1  Stopped
+Запрос без JWT: HTTP 401
+Шлюз безопасно отклонил запрос: HTTP 503
+Readiness after PAP snapshot expired: HTTP 503
+ Container ubi148-gateway-check-postgres-1  Starting
+ Container ubi148-gateway-check-postgres-1  Started
+Чтение через шлюз: ожидался 200, получен 503
+Запрос без JWT: HTTP 401
+Запрос без JWT: HTTP 401
+Легитимное чтение: HTTP 200, bytes=31, sha256=fc25a47e3721d25ada459701e050cfd4df6494c9e83159e2712d60a3ec15de08
+ Container ubi148-gateway-check-access-service-1  Stopping
+ Container ubi148-gateway-check-access-service-1  Stopped
+ Container ubi148-gateway-check-keycloak-1  Stopping
+ Container ubi148-gateway-check-audit-1  Stopping
+ Container ubi148-gateway-check-redis-1  Stopping
+ Container ubi148-gateway-check-redis-1  Stopped
+ Container ubi148-gateway-check-audit-1  Stopped
+ Container ubi148-gateway-check-postgres-1  Stopping
+ Container ubi148-gateway-check-keycloak-1  Stopped
+ Container ubi148-gateway-check-postgres-1  Stopped

@@ -1,0 +1,8 @@
+ubi148hdfs-namenode-1 Up 39 minutes
+ubi148-ranger-ranger-usersync-1 Up 41 minutes
+ubi148-ranger-ranger-1 Up 9 minutes
+ubi148hdfs-kdc-1 Up 44 minutes (healthy)
+ubi148-ranger-ranger-db-1 Up 49 minutes (healthy)
+ubi148hdfs-datanode-1 Up 51 minutes
+ubi148hdfs-ldap-1 Up About an hour (healthy)
+minikube Up 3 days

@@ -1,0 +1,57 @@
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+Safe mode is OFF
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+Configured Capacity: 78658670592 (73.26 GB)
+Present Capacity: 59816677376 (55.71 GB)
+DFS Remaining: 59816652800 (55.71 GB)
+DFS Used: 24576 (24 KB)
+DFS Used%: 0.00%
+Replicated Blocks:
+	Under replicated blocks: 0
+	Blocks with corrupt replicas: 0
+	Missing blocks: 0
+	Missing blocks (with replication factor 1): 0
+	Low redundancy blocks with highest priority to recover: 0
+	Pending deletion blocks: 0
+Erasure Coded Block Groups: 
+	Low redundancy block groups: 0
+	Block groups with corrupt internal blocks: 0
+	Missing block groups: 0
+	Low redundancy blocks with highest priority to recover: 0
+	Pending deletion blocks: 0
+
+-------------------------------------------------
+Live datanodes (1):
+
+Name: 172.30.148.5:9866 (ubi148hdfs-datanode-1.ubi148-backend)
+Hostname: datanode.lab.test
+Decommission Status : Normal
+Configured Capacity: 78658670592 (73.26 GB)
+DFS Used: 24576 (24 KB)
+Non DFS Used: 14799523840 (13.78 GB)
+DFS Remaining: 59816652800 (55.71 GB)
+DFS Used%: 0.00%
+DFS Remaining%: 76.05%
+Configured Cache Capacity: 0 (0 B)
+Cache Used: 0 (0 B)
+Cache Remaining: 0 (0 B)
+Cache Used%: 100.00%
+Cache Remaining%: 0.00%
+Xceivers: 0
+Last contact: Tue Dec 01 19:02:24 UTC 2026
+Last Block Report: Tue Dec 01 19:01:18 UTC 2026
+Num of Blocks: 0
+
+
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+petrov : analysts
+sidorova : pdn_operators
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.

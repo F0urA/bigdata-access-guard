@@ -198,7 +198,7 @@ class Keys:
     def token(self, login, *, issuer=ISSUER, audience=AUDIENCE,
               lifetime=300, key=None):
         now = int(time.time())
-        claims = {"preferred_username": login, "iss": issuer,
+        claims = {"preferred_username": login, "sub": login, "iss": issuer,
                   "aud": audience, "iat": now, "exp": now + lifetime}
         return jwt.encode(claims, key or self.private, algorithm="RS256")
 

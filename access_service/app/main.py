@@ -2,6 +2,7 @@
 import asyncio
 import json
 import logging
+import ssl
 import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -13,15 +14,17 @@ from fastapi import Request, Response
 from prometheus_client import Counter, Gauge, Histogram
 
 from common.audit_client import AuditClient
+from common.directory import KeycloakDirectory
 from common.service import create_app
-from common.settings import database_url, env, env_float
+from common.settings import backend_mode, database_url, env, env_float
 
-from .attrs import (KeycloakDirectory, ObjectRegistry, canonical,
+from .attrs import (ObjectRegistry, canonical,
                     get_object_attrs, get_subject_attrs)
 from .checks import (OPERATIONS, Denied, check_object, check_permission,
                      check_ready, check_subject, declared_category,
                      verify_token)
 from .hdfs import forward_to_hdfs, place_object
+from .secure_hdfs import SecureWebHDFS, Spnego, open_parameters
 from .snapshot import Snapshot, load_reference
 
 log = logging.getLogger("access-service")
@@ -32,6 +35,7 @@ LATENCY = Histogram("access_decision_seconds",
                     "Время комплексной проверки запроса")
 SNAPSHOT_AGE = Gauge("access_snapshot_age_seconds",
                      "Возраст снимка эталона в памяти реплики")
+SNAPSHOT_LIMIT = Gauge("access_snapshot_max_age_seconds", "Предельный возраст снимка")
 
 
 @dataclass
@@ -50,17 +54,27 @@ class Context:
     proxy_user: str
     guard_url: str
     attrs_ttl: float
+    secure_hdfs: SecureWebHDFS | None = None
 
 
-async def load_attrs(ctx, login, path):
+async def load_attrs(ctx, login, path, subject_id=None):
     """Атрибуты субъекта и объекта из PIP; None — не получены."""
     try:
-        subject = await get_subject_attrs(
-            ctx.redis, ctx.directory, login, ctx.attrs_ttl)
-        obj = await get_object_attrs(
-            ctx.redis, ctx.registry, path, ctx.attrs_ttl)
+        if subject_id is None:
+            subject = await get_subject_attrs(
+                ctx.redis, ctx.directory, login, ctx.attrs_ttl)
+            obj = await get_object_attrs(ctx.redis, ctx.registry, path, ctx.attrs_ttl)
+        else:
+            # В защищённом режиме для авторизации нужны актуальная запись
+            # с тем же sub и точная запись файла в реестре. Redis выполняет
+            # роль PIP для тестового профиля, но кэш не выдаёт разрешений здесь.
+            await ctx.redis.ping()
+            subject = await ctx.directory.user_attrs(login, subject_id)
+            obj = (await ctx.registry.lookup((path,))).get(path)
+            if obj is None:
+                obj = {"path": path, "category": None, "state": None}
     except Exception as exc:          # недоступен Redis или источник
-        log.warning("атрибуты не получены: %s", exc)
+        log.warning("атрибуты не получены: %s", type(exc).__name__)
         return None, None
     return subject, obj
 
@@ -84,21 +98,29 @@ async def handle_request(ctx, request, path):
     params = request.query_params
     op = params.get("op", "").upper()
     action = OPERATIONS.get(op)
-    path = canonical(path)    # в HDFS уходит проверенный путь
+    path = "/" + path if ctx.secure_hdfs else canonical(path)
     login = None
     try:
         # загрузка ключей Keycloak блокирует поток, а не цикл событий
-        login = await asyncio.to_thread(
+        identity = await asyncio.to_thread(
             verify_token, bearer(request), ctx.jwks,
-            ctx.issuer, ctx.audience)
-        subject, obj = await load_attrs(ctx, login, path)
+            ctx.issuer, ctx.audience, with_subject_id=ctx.secure_hdfs is not None)
+        if ctx.secure_hdfs:
+            login, subject_id = identity
+            query = open_parameters(request.method, path, params)
+        else:
+            login, subject_id = identity, None
+        subject, obj = await load_attrs(ctx, login, path, subject_id)
         check_ready(ctx.snapshot, subject, obj)
         ref = ctx.snapshot.ref
         check_subject(ref, login, subject)
         declared = declared_category(op, params)
         check_object(obj, op, action, declared)
         check_permission(ref, login, subject, obj, action, declared)
-        resp = await execute(ctx, request, path, login, declared)
+        if ctx.secure_hdfs:
+            resp = await ctx.secure_hdfs.open(path, query, login)
+        else:
+            resp = await execute(ctx, request, path, login, declared)
         stage, reason = 6, "проверки пройдены, ответ HDFS"
         ok = resp.status_code < 400
         result = "allowed" if ok else "hdfs_denied"
@@ -127,7 +149,7 @@ async def refresh_snapshot(snapshot, dsn, period):
         await asyncio.sleep(period)
 
 
-def build_context(http):
+def build_context(http, secure_hdfs=None):
     keycloak = env("KEYCLOAK_URL", "http://keycloak:8080")
     realm = env("KEYCLOAK_REALM", "bigdata")
     certs = "%s/realms/%s/protocol/openid-connect/certs" % (keycloak,
@@ -138,7 +160,8 @@ def build_context(http):
         issuer=env("TOKEN_ISSUER",
                    "http://keycloak:8080/realms/" + realm),
         audience=env("TOKEN_AUDIENCE", "access-service"),
-        redis=aioredis.from_url(env("REDIS_URL", "redis://redis:6379")),
+        redis=aioredis.from_url(env("REDIS_URL", "redis://redis:6379"),
+                                socket_connect_timeout=3, socket_timeout=3),
         directory=KeycloakDirectory(http, keycloak, realm,
                                     env("KEYCLOAK_CLIENT_ID",
                                         "access-service"),
@@ -151,19 +174,40 @@ def build_context(http):
         proxy_user=env("HDFS_PROXY_USER", "access-service"),
         guard_url=env("GUARD_URL", "http://policy-guard:8000"),
         attrs_ttl=env_float("ATTRS_TTL", 60),
+        secure_hdfs=secure_hdfs,
     )
 
 
 @asynccontextmanager
 async def lifespan(app):
-    async with httpx.AsyncClient(timeout=10.0) as http:
-        ctx = build_context(http)
-        app.state.ctx = ctx
-        task = asyncio.create_task(refresh_snapshot(
-            ctx.snapshot, database_url(),
-            env_float("SNAPSHOT_REFRESH", 30)))
+    mode = backend_mode()
+    async with httpx.AsyncClient(timeout=10.0, trust_env=False) as http:
+        if mode == "emulator":
+            async with serve_context(app, build_context(http)):
+                yield
+            return
+        tls = ssl.create_default_context(cafile=env("HDFS_CA_FILE"))
+        spnego = Spnego(env("HDFS_PRINCIPAL"), env("HDFS_KEYTAB"),
+                        env("HDFS_HTTP_PRINCIPAL"))
+        async with httpx.AsyncClient(verify=tls, timeout=15.0, trust_env=False) as hdfs_http:
+            hdfs = SecureWebHDFS(hdfs_http, env("HDFS_URL"),
+                                 env("HDFS_DATANODES").split(), spnego)
+            async with serve_context(app, build_context(http, hdfs)):
+                yield
+
+
+@asynccontextmanager
+async def serve_context(app, ctx):
+    SNAPSHOT_LIMIT.set(ctx.snapshot.max_age)
+    app.state.ctx = ctx
+    task = asyncio.create_task(refresh_snapshot(ctx.snapshot, database_url(),
+                                                env_float("SNAPSHOT_REFRESH", 30)))
+    try:
         yield
+    finally:
         task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        await ctx.redis.aclose()
 
 
 app = create_app("access-service", lifespan)

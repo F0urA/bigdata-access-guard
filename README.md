@@ -1,83 +1,86 @@
-# Паттерн безопасности СРД хранилища больших данных (УБИ.148)
+# Стенд УБИ.148 с Apache Hadoop и Ranger
 
-Исходный код микросервисов к разделу 3 курсовой работы.
+Структура паттерна сохранена. Защищённый профиль разделяет проверку по эталону в access-service и авторизацию запроса на уровне HDFS. Четыре микросервиса используют PostgreSQL, Redis и Keycloak. Рабочий исходный контур v009 и текущие результаты описаны в [TEST_REPORT.md](TEST_REPORT.md).
 
-| Каталог | Содержание |
-|---|---|
-| `access_service/` | сервис доступа (PEP + PDP), комплексная проверка из 6 этапов |
-| `policy_guard/` | сервис верификации — сценарий С1 |
-| `reconciler/` | сервис сверки — сценарий С2 |
-| `audit/` | сервис регистрации событий |
-| `common/` | общие модули: клиент audit, клиент Ranger Admin, параметры |
-| `emulator/` | эмулятор Ranger Admin и WebHDFS — тестовая среда, не часть паттерна |
-| `db/` | схема PostgreSQL, учётные записи сервисов, эталон |
-| `keycloak/` | область `bigdata` с тестовыми субъектами |
-| `k8s/`, `kustomization.yaml` | манифесты Kubernetes, пространство имён `bigdata-security` |
-| `tests/` | модульные и сценарные тесты (pytest) |
+## Требования
 
-## Тесты
+Для лабораторного Linux-хоста нужны Docker Engine, Compose v2, OpenSSL, Python 3.12+ и Git. Для Kubernetes нужны Minikube с драйвером Docker, CNI Calico, kubectl и PyYAML. На стенде использованы 8 vCPU, 15 ГиБ RAM и Docker Engine 26.1.5. Входные порты HDFS, LDAP, KDC и Ranger Admin остаются во внутренних сетях Docker. Для генерации конфигураций и ключей нужны права администратора лабораторного Docker.
+
+Если Compose установлен как отдельный бинарник, задайте `COMPOSE_CLI=/полный/путь/к/docker-compose`. Скрипты запускайте из каталога `code`. Состояние, пароли и keytab создаются в `lab/state/` и исключены из Git и контекста сборки.
+
+## HDFS, Kerberos и LDAP
+
+```sh
+sh lab/up-hdfs.sh
+sh lab/seed-hdfs.sh
+docker compose -f lab/compose.hdfs.yaml --profile acceptance build webhdfs-check
+docker compose -f lab/compose.hdfs.yaml --profile acceptance run --interactive=false -T --rm --no-deps webhdfs-check
+```
+
+Команда наполнения выполняет Kerberos-вход администратора, дожидается выхода HDFS из safe mode, запрашивает отчёт о DataNode и фактические группы Hadoop, затем создаёт синтетический текстовый файл. Для большого файла запустите `LAB_LARGE=1 sh lab/seed-hdfs.sh` и добавьте к диагностической команде `python3 /lab/check_webhdfs.py --large`. Скрипт выводит код HTTP, объём, SHA-256 и пиковый RSS своего процесса. Проверочный контейнер и прикладной шлюз используют выделенные адреса доверенного контура.
+
+- [Apache Hadoop Secure Mode 3.3.6](https://hadoop.apache.org/docs/r3.3.6/hadoop-project-dist/hadoop-common/SecureMode.html)
+- [WebHDFS 3.3.6](https://hadoop.apache.org/docs/r3.3.6/hadoop-project-dist/hadoop-hdfs/WebHDFS.html)
+- [Apache Ranger 2.7.0](https://apache.github.io/ranger/release-notes/2.7.0/)
+
+## Ranger Admin, UserSync и HDFS Plugin
+
+```sh
+sh lab/fetch-ranger.sh
+sh lab/up-ranger.sh
+docker compose -f lab/compose.ranger.yaml exec -T ranger python3 /lab/ranger-check.py --provision
+sh lab/up-usersync.sh
+docker compose -f lab/compose.ranger.yaml exec -T ranger python3 /lab/ranger-check.py --directory
+docker compose -f lab/compose.ranger.yaml exec -T ranger python3 /lab/ranger-check.py --permit-read-fixtures
+python3 lab/install_hdfs_plugin.py lab/state/ranger-artifacts/ranger-2.7.0-hdfs-plugin.tar.gz
+docker compose -f lab/compose.hdfs.yaml up -d namenode
+```
+
+Запускайте проверку REST после старта Ranger Admin, а проверку каталога после завершения первого цикла UserSync. `--provision` создаёт только лабораторный HDFS service `ubi148-hdfs`; при повторном пуске читает существующий объект. Все импорты идут из проверенных SHA-512 бинарных пакетов или закреплённого upstream-тега. Установка плагина проверяет контрольную сумму архива. Результат авторизации подтверждается по WebHDFS и журналу NameNode.
+
+Для проверки применения запрета выполните `--policy-before` в аргументах `check_webhdfs.py` на свежем стенде. Добавьте узкую запрещающую политику командой `docker compose -f lab/compose.ranger.yaml exec -T ranger python3 /lab/ranger-check.py --protect-probe`. После обновления версии у NameNode тот же проверочный запрос с аргументом `--policy-denied` ожидает HTTP 403. `sh lab/check-ranger-outage.sh` проверяет решения по кэшу плагина при остановке только Ranger Admin и восстанавливает его после опыта.
+
+## Kubernetes и мониторинг
+
+Для защищённого профиля скрипт готовит отдельные пространства `bigdata-real` и `monitoring-real`. Ему нужен предварительно настроенный Ranger reader с правом читать сервис и политики. Пароль передаётся по пути к файлу, а секреты включаются в локальный манифест с закрытыми правами. Скрипт подключает Docker-узел выбранного Minikube к внутреннему контуру, задаёт точные адреса в Calico NetworkPolicy и собирает четыре образа. Узел Minikube должен быть выделен под учебные нагрузки.
+
+```sh
+export LAB_RANGER_READ_USER=policy-reader
+export LAB_RANGER_READ_PASSWORD_FILE=/путь/к/файлу/пароля
+sh deploy.sh
+```
+
+Из других терминалов на Debian можно открыть локальные перенаправления.
+
+```sh
+kubectl -n bigdata-real port-forward svc/keycloak 18180:8080
+kubectl -n bigdata-real port-forward svc/access-service 18080:8000
+kubectl -n monitoring-real port-forward svc/prometheus 19090:9090
+kubectl -n monitoring-real port-forward svc/grafana 13000:3000
+```
+
+Проверка шлюза выполняет штатный отказ без токена и чтение синтетического файла через Keycloak и WebHDFS.
+
+```sh
+python3 lab/check_gateway.py
+```
+
+`sh lab/check-gateway-live.sh` выполняет отдельный интеграционный тест PEP в проекте `ubi148-gateway-check`. Для него нужны сгенерированный манифест `lab/state/pattern/k8s.yaml`, образы access-service и audit и собранный проверочный образ `webhdfs-check`. Проект использует собственные PostgreSQL и Redis. Скрипт проверяет штатный доступ, остановку и восстановление зависимостей и отзыв права из временной матрицы при остановленном лабораторном Ranger Admin. Порог снимка составляет 10 секунд.
+
+При переразвёртывании внутренних Docker-сервисов заново сформируйте манифесты, если поменялись адреса. Для остановки контейнеров используйте `docker compose -f lab/compose.ranger.yaml --profile usersync stop` и `docker compose -f lab/compose.hdfs.yaml stop`. Эти команды сохраняют данные.
+
+## Регрессия и документация
 
 ```sh
 python -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt     # Windows: .venv\Scripts\pip
-.venv/bin/python -m pytest tests -q
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pytest -q
 ```
 
-## Среда разработки
+Эмулятор используется встроенными тестами прототипа. Исходные манифесты v009 и `TEST_RESULTS.md` описывают историческую конфигурацию. Для запуска текущего защищённого профиля предназначены файлы из `lab/`.
 
-```sh
-docker compose up --build
-```
-
-## Кластер (ВМ с Minikube)
-
-```sh
-sh deploy.sh        # Minikube, сборка образов, kubectl apply -k .
-```
-
-Токен субъекта (тестовые пароли — в `keycloak/realm-bigdata.json`):
-
-```sh
-KC=$(minikube ip):30180
-TOKEN=$(curl -s -d grant_type=password -d client_id=hdfs-cli \
-  -d username=petrov -d password=petrov-test \
-  http://$KC/realms/bigdata/protocol/openid-connect/token | jq -r .access_token)
-curl -H "Authorization: Bearer $TOKEN" \
-  "http://$(minikube ip):30080/webhdfs/v1/data/marts/sales/report.parquet?op=OPEN"
-```
-
-## Развёртывание и мониторинг
-
-На сервере Debian требуются Docker, Minikube, kubectl и OpenSSL. Команда `sh deploy.sh` собирает пять образов на хосте, загружает их в Minikube, применяет манифесты и развёртывает мониторинг в пространстве `monitoring`. Для NetworkPolicy нужен CNI Calico. Скрипт создаёт кластер, только если Minikube ещё не запущен. Для повторной установки только мониторинга: `sh monitoring/deploy.sh`.
-
-В составе мониторинга: Prometheus (NodePort 30090, хранение на PVC 5 ГиБ, срок хранения 7 суток), Grafana (NodePort 30300) и kube-state-metrics. Панель `Мониторинг паттерна безопасности` содержит решения доступа, задержку, возраст эталона, циклы guard, расхождения reconciler, аудит, CPU, память, перезапуски и доступность сбора метрик. Prometheus автоматически обнаруживает все реплики микросервисов. Правила `ReconcilerStale`, `ReconcilerUnavailable` и `PatternTargetDown` видны в Prometheus в разделе Alerts; внешний канал доставки оповещений не настроен.
-
-Пароль администратора Grafana создаётся при первом развёртывании. Получить его на сервере:
-
-```sh
-kubectl -n monitoring get secret grafana-credentials -o jsonpath='{.data.password}' | base64 -d; echo
-```
-
-Вход в Grafana — `admin`. Доступ можно организовать через SSH-туннель, используя IP узла из `minikube ip` (на локальном компьютере подставить его в команду):
-
-```sh
-ssh -L 3000:<MINIKUBE_IP>:30300 -L 9090:<MINIKUBE_IP>:30090 root@10.24.252.202
-```
-
-После подключения открыть `http://localhost:3000` для Grafana и `http://localhost:9090` для Prometheus. Аналогично доступны NodePort 30080 (сервис доступа) и 30180 (Keycloak). Keycloak и пароли субъектов, эмулятор и сетевые настройки рассчитаны на учебный стенд. Панель Grafana задаётся файлом `monitoring/dashboard.json`; изменения в Grafana без отдельного сохранения могут потеряться при пересоздании пода.
-
-### Демонстрация
-
-Пошаговый показ сценариев С1–С3 и мониторинга – `demo/DEMO.md` (скрипты `demo/demo_c1.sh`, `demo_c2.sh`, `demo_c3.sh`). Список снимков экрана для пояснительной записки – `demo/SCREENSHOTS.md`.
-
-### Проверка
-
-```sh
-python -m pytest tests -q
-# Дополнительно: настоящая инициализированная PostgreSQL с правами policy_guard
-TEST_GUARD_DATABASE_URL='postgresql://policy_guard:...@HOST:5432/pattern' python -m pytest tests -q
-kubectl -n bigdata-security get pods
-kubectl -n monitoring get pods,pvc
-```
-
-Интеграционный тест PostgreSQL пропускается, если переменная не задана. Приёмочные эксперименты С1 и С2 изменяют данные учебного стенда, а проверка отказа Redis временно прерывает обработку запросов; выполнять их следует в тестовой среде. PostgreSQL хранит данные на отдельном PVC. Эмулятор и Keycloak в режиме разработки не предназначены для постоянного хранения состояния после пересоздания их подов.
+- [Архитектура](ARCHITECTURE.md)
+- [Результаты испытаний](TEST_REPORT.md)
+- [Ограничения](LIMITATIONS.md)
+- [Изменения](CHANGELOG.md)
+- [Правки для текста курсовой](COURSEWORK_CHANGES.md)

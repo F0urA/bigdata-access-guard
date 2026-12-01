@@ -1,0 +1,14 @@
+Ranger Admin HTTP 200, serviceDef=hdfs
+Ranger Admin HTTP 200, baseline=ubi148-sales-traverse, version=1
+Ranger Admin HTTP 200, baseline=ubi148-sales-files, version=1
+WebHDFS 403: запрос отклонён HDFS
+HTTP 200, bytes=31, sha256=fc25a47e3721d25ada459701e050cfd4df6494c9e83159e2712d60a3ec15de08, peak_RSS_KiB=63620
+HTTP 200, bytes=31, sha256=fc25a47e3721d25ada459701e050cfd4df6494c9e83159e2712d60a3ec15de08, peak_RSS_KiB=63824
+Ranger Admin HTTP 200, serviceDef=hdfs
+Ranger Admin HTTP 200, deny id=7, version=1
+Ожидался HTTP 403 для контрольного файла
+HTTP 403, Ranger deny для /data/marts/sales/policy-check.txt
+seconds_until_observed_deny=8
+2026-12-01 19:29:31,360 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-47] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [6]
+2026-12-01 19:34:47,311 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-47] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [8]
+2026-12-01 19:34:57,317 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-47] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [9]

@@ -41,8 +41,12 @@ ACTIVE = "SELECT version FROM matrix_versions WHERE active"
 async def load_reference(dsn):
     """Читает активную версию эталона из PostgreSQL."""
     async with await psycopg.AsyncConnection.connect(dsn) as conn:
+        await conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
         cur = await conn.execute(ACTIVE)
-        (version,) = await cur.fetchone()
+        active = await cur.fetchone()
+        if active is None:
+            raise RuntimeError("нет активной версии эталона")
+        (version,) = active
         cur = await conn.execute(
             "SELECT group_name, category, action FROM access_matrix"
             " WHERE version = %s", (version,))

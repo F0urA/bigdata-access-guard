@@ -1,0 +1,61 @@
+name: ubi148-gateway-check
+services:
+  postgres:
+    image: postgres:16-alpine
+    env_file: [./state/gateway-check/postgres.env]
+    volumes: [./state/gateway-check/initdb:/docker-entrypoint-initdb.d:ro]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U pattern_admin -d pattern']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [check]
+  redis:
+    image: redis:7-alpine
+    env_file: [./state/gateway-check/redis.env]
+    command: [sh, -ec, 'exec redis-server --requirepass "$$REDIS_PASSWORD"']
+    networks: [check]
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    command: [start-dev, --import-realm]
+    environment:
+      KC_HOSTNAME: http://keycloak:8080
+    volumes: [./state/gateway-check/realm-bigdata.json:/opt/keycloak/data/import/realm-bigdata.json:ro]
+    networks: [check, backend]
+    mem_limit: 1g
+  audit:
+    image: pattern/audit:ubi148-secure
+    env_file: [./state/gateway-check/audit.env]
+    depends_on:
+      postgres: {condition: service_healthy}
+    networks: [check]
+  access-service:
+    image: pattern/access-service:ubi148-secure
+    env_file: [./state/gateway-check/access-service.env]
+    group_add: ['1000']
+    volumes:
+      - ./state/gateway:/run/hdfs:ro
+      - ./krb5.conf:/etc/krb5.conf:ro
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_started}
+      keycloak: {condition: service_started}
+      audit: {condition: service_started}
+    networks:
+      check: {}
+      backend: {ipv4_address: 172.30.148.20}
+    mem_limit: 256m
+  check:
+    profiles: [acceptance]
+    image: ubi148hdfs-webhdfs-check
+    command: [python3, /lab/check_gateway.py]
+    environment:
+      LAB_GATEWAY_URL: http://access-service:8000
+      LAB_TOKEN_ISSUER: http://keycloak:8080/realms/bigdata
+    volumes:
+      - ./check_gateway.py:/lab/check_gateway.py:ro
+      - ./state/petrov-password:/lab/state/petrov-password:ro
+    networks: [check]
+networks:
+  check: {internal: true}
+  backend: {name: ubi148-backend, external: true}

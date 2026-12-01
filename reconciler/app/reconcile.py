@@ -64,6 +64,29 @@ async def reconcile_cycle(ranger, repo, audit):
     return found
 
 
+async def inspect_directory(directory, repo, audit):
+    """Сверка известных эталону субъектов через каталог Keycloak."""
+    subjects, groups = await repo.reference()
+    found = []
+    for login, state in sorted(subjects.items()):
+        attrs = await directory.user_attrs(login)
+        actual = set(attrs["groups"])
+        expected = groups.get(login, set())
+        if attrs["enabled"] and state != "active":
+            found.append(Discrepancy("inactive_account", login, ""))
+        if state == "active":
+            found.extend(Discrepancy("extra_member", login, group)
+                         for group in sorted(actual - expected))
+            found.extend(Discrepancy("missing_member", login, group)
+                         for group in sorted(expected - actual))
+    for discrepancy in found:
+        await audit.send(discrepancy.kind, "reported", subject=discrepancy.user,
+                         object=discrepancy.group or None,
+                         severity="warning" if discrepancy.kind == "missing_member" else "high",
+                         reason="требуется проверка авторитетного каталога администратором")
+    return found
+
+
 class ReferenceRepo:
     """Эталонный перечень субъектов (доступ только на чтение)."""
 
@@ -72,6 +95,10 @@ class ReferenceRepo:
 
     async def reference(self):
         async with await psycopg.AsyncConnection.connect(self.dsn) as conn:
+            await conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            cur = await conn.execute("SELECT version FROM matrix_versions WHERE active")
+            if await cur.fetchone() is None:
+                raise RuntimeError("нет активной версии эталона")
             cur = await conn.execute(
                 "SELECT login, state FROM subjects WHERE version = "
                 + ACTIVE)

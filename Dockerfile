@@ -7,6 +7,12 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 ARG SERVICE
+ARG WITH_KERBEROS=0
+RUN if [ "$WITH_KERBEROS" = 1 ]; then \
+      apt-get update && apt-get install -y --no-install-recommends libkrb5-dev libc6-dev gcc && \
+      pip install --no-cache-dir gssapi==1.10.1 && \
+      apt-get purge -y libkrb5-dev libc6-dev gcc && rm -rf /var/lib/apt/lists/*; \
+    fi
 ENV SERVICE=${SERVICE}
 COPY common/ common/
 COPY ${SERVICE}/ ${SERVICE}/

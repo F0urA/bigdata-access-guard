@@ -5,20 +5,24 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 
 import httpx
-from fastapi import BackgroundTasks, Request
-from prometheus_client import Counter
+from fastapi import BackgroundTasks, HTTPException, Request
+from prometheus_client import Counter, Gauge, Histogram
 from pydantic import BaseModel
 
 from common.audit_client import AuditClient
 from common.ranger import RangerAdmin
 from common.service import create_app
-from common.settings import database_url, env, env_float
+from common.settings import backend_mode, database_url, env, env_float
 
+from .inspection import inspect_cycle
 from .repo import GuardRepo
 from .verify import check_policies, verify_object
 
 log = logging.getLogger("policy-guard")
 CYCLES = Counter("guard_cycles_total", "Циклы опроса", ["result"])
+RANGER_UP = Gauge("guard_ranger_admin_up", "Последний запрос снимка Ranger Admin")
+FINDINGS = Gauge("guard_ranger_excess_paths", "Пути с потенциально лишними разрешениями")
+DURATION = Histogram("guard_cycle_seconds", "Время цикла сверки политик")
 
 
 @dataclass
@@ -29,6 +33,7 @@ class Context:
     service: str
     policy_version: object = None
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    secure: bool = False
 
 
 class ObjectNote(BaseModel):
@@ -53,34 +58,46 @@ async def guard_loop(ctx, period):
     while True:
         await asyncio.sleep(period)
         try:
-            for obj in await ctx.repo.objects("unverified"):
-                await verify_safely(ctx, obj["path"], obj["category"])
-            async with ctx.lock:
-                await check_policies(ctx)
+            with DURATION.time():
+                if ctx.secure:
+                    FINDINGS.set(await inspect_cycle(ctx.ranger, ctx.repo, ctx.audit))
+                else:
+                    for obj in await ctx.repo.objects("unverified"):
+                        await verify_safely(ctx, obj["path"], obj["category"])
+                    async with ctx.lock:
+                        await check_policies(ctx)
+            RANGER_UP.set(1)
             CYCLES.labels("ok").inc()
         except Exception as exc:
+            RANGER_UP.set(0)
             CYCLES.labels("error").inc()
-            log.warning("опрос политик не выполнен: %s", exc)
+            log.warning("сверка политик не выполнена: %s", type(exc).__name__)
+            await ctx.audit.send("ranger_inspection_failed", "error", severity="warning",
+                                 reason=type(exc).__name__)
 
 
 @asynccontextmanager
 async def lifespan(app):
-    async with httpx.AsyncClient(timeout=10.0) as http:
+    secure = backend_mode() == "secure"
+    async with httpx.AsyncClient(timeout=10.0, trust_env=False) as http:
         service = env("RANGER_SERVICE", "hadoopdev")
         ctx = Context(
-            ranger=RangerAdmin(http, env("RANGER_URL",
-                                         "http://emulator:8000"),
+            ranger=RangerAdmin(http, env("RANGER_URL") if secure else env(
+                               "RANGER_URL", "http://emulator:8000"),
                                service, env("RANGER_USER", "admin"),
                                env("RANGER_PASSWORD"), "policy-guard"),
             repo=GuardRepo(database_url()),
             audit=AuditClient(http, env("AUDIT_URL", "http://audit:8000"),
                               "policy-guard"),
-            service=service)
+            service=service, secure=secure)
         app.state.ctx = ctx
         task = asyncio.create_task(
             guard_loop(ctx, env_float("GUARD_POLL_PERIOD", 30)))
-        yield
-        task.cancel()
+        try:
+            yield
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
 
 
 app = create_app("policy-guard", lifespan)
@@ -92,6 +109,8 @@ async def register_object(note: ObjectNote,
                           request: Request):
     """Новый объект: сначала реестр, затем ответ 202."""
     ctx = request.app.state.ctx
+    if ctx.secure:
+        raise HTTPException(405, "реестр защищённого профиля ведёт администратор PAP")
     await ctx.repo.register(note.path, note.category)
     background.add_task(verify_safely, ctx, note.path, note.category)
     return {"path": note.path, "state": "unverified"}

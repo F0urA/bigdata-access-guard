@@ -6,52 +6,8 @@
 """
 import json
 import posixpath
-import time
 
-import httpx
 import psycopg
-
-
-class KeycloakDirectory:
-    """Состояние учётной записи и группы по данным Keycloak."""
-
-    def __init__(self, http, base_url, realm, client_id, secret):
-        self.http = http
-        self.admin = "%s/admin/realms/%s" % (base_url, realm)
-        self.token_url = ("%s/realms/%s/protocol/openid-connect/token"
-                          % (base_url, realm))
-        self.client = (client_id, secret)
-        self._token, self._expires = None, 0.0
-
-    async def _admin_token(self):
-        # сервисная учётная запись клиента access-service имеет только
-        # роль view-users: паттерн читает каталог, но не изменяет его
-        if self._token and time.monotonic() < self._expires - 10:
-            return self._token
-        resp = await self.http.post(self.token_url, data={
-            "grant_type": "client_credentials",
-            "client_id": self.client[0], "client_secret": self.client[1]})
-        resp.raise_for_status()
-        body = resp.json()
-        self._token = body["access_token"]
-        self._expires = time.monotonic() + body["expires_in"]
-        return self._token
-
-    async def user_attrs(self, login):
-        headers = {"Authorization": "Bearer " + await self._admin_token()}
-        resp = await self.http.get(
-            self.admin + "/users", headers=headers,
-            params={"username": login, "exact": "true"})
-        resp.raise_for_status()
-        users = resp.json()
-        if not users:
-            return {"enabled": False, "groups": []}
-        resp = await self.http.get(
-            "%s/users/%s/groups" % (self.admin, users[0]["id"]),
-            headers=headers)
-        resp.raise_for_status()
-        return {"enabled": users[0]["enabled"],
-                "groups": sorted(g["name"] for g in resp.json())}
 
 
 class ObjectRegistry:
