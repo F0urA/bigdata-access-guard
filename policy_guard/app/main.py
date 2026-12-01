@@ -34,6 +34,8 @@ class Context:
     policy_version: object = None
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     secure: bool = False
+    write_root: str = ""
+    trusted_admin: str = ""
 
 
 class ObjectNote(BaseModel):
@@ -60,16 +62,24 @@ async def guard_loop(ctx, period):
         try:
             with DURATION.time():
                 if ctx.secure:
-                    FINDINGS.set(await inspect_cycle(ctx.ranger, ctx.repo, ctx.audit))
+                    try:
+                        policies = await ctx.ranger.hdfs_policies()
+                    except Exception:
+                        RANGER_UP.set(0)
+                        raise
+                    RANGER_UP.set(1)
+                    FINDINGS.set(await inspect_cycle(policies, ctx.repo, ctx.audit,
+                                                     ctx.write_root, ctx.trusted_admin))
                 else:
                     for obj in await ctx.repo.objects("unverified"):
                         await verify_safely(ctx, obj["path"], obj["category"])
                     async with ctx.lock:
                         await check_policies(ctx)
-            RANGER_UP.set(1)
+                    RANGER_UP.set(1)
             CYCLES.labels("ok").inc()
         except Exception as exc:
-            RANGER_UP.set(0)
+            if not ctx.secure:
+                RANGER_UP.set(0)
             CYCLES.labels("error").inc()
             log.warning("сверка политик не выполнена: %s", type(exc).__name__)
             await ctx.audit.send("ranger_inspection_failed", "error", severity="warning",
@@ -89,7 +99,9 @@ async def lifespan(app):
             repo=GuardRepo(database_url()),
             audit=AuditClient(http, env("AUDIT_URL", "http://audit:8000"),
                               "policy-guard"),
-            service=service, secure=secure)
+            service=service, secure=secure,
+            write_root=env("HDFS_WRITE_ROOT", "") if secure else "",
+            trusted_admin=env("HDFS_TRUSTED_ADMIN", "") if secure else "")
         app.state.ctx = ctx
         task = asyncio.create_task(
             guard_loop(ctx, env_float("GUARD_POLL_PERIOD", 30)))
@@ -110,7 +122,7 @@ async def register_object(note: ObjectNote,
     """Новый объект: сначала реестр, затем ответ 202."""
     ctx = request.app.state.ctx
     if ctx.secure:
-        raise HTTPException(405, "реестр защищённого профиля ведёт администратор PAP")
+        raise HTTPException(405, "объекты регистрирует шлюз размещения")
     await ctx.repo.register(note.path, note.category)
     background.add_task(verify_safely, ctx, note.path, note.category)
     return {"path": note.path, "state": "unverified"}

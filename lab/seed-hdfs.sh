@@ -21,6 +21,14 @@ hdfs dfs -chmod 711 /data /data/marts
 hdfs dfs -chgrp analysts /data/marts/sales
 hdfs dfs -chgrp pdn_operators /data/marts/hr
 hdfs dfs -chmod 750 /data/marts/sales /data/marts/hr
+if ! hdfs dfs -test -e /data/marts/hr/private.txt; then
+    printf 'ubi148 synthetic hr fixture\n' | hdfs dfs -put - /data/marts/hr/private.txt
+fi
+hdfs dfs -chgrp pdn_operators /data/marts/hr/private.txt
+hdfs dfs -chmod 640 /data/marts/hr/private.txt
+hdfs dfs -mkdir -p /data/marts/sales/incoming
+hdfs dfs -chgrp pdn_operators /data/marts/sales/incoming
+hdfs dfs -chmod 750 /data/marts/sales/incoming
 if ! hdfs dfs -test -e /data/marts/sales/report.txt; then
     printf 'ubi148 synthetic sales fixture\n' | hdfs dfs -put - /data/marts/sales/report.txt
 fi

@@ -1,0 +1,122 @@
+Tue Dec  1 08:36:35 PM UTC 2026
+Client Version: v1.32.10
+Kustomize Version: v5.5.0
+Server Version: v1.32.10
+26.1.5+dfsg1
+NAME       STATUS   ROLES           AGE   VERSION
+minikube   Ready    control-plane   3d    v1.32.10
+NAME          DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR            AGE
+calico-node   1         1         1       1            1           kubernetes.io/os=linux   3d
+NAME                             READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/access-service   3/3     3            3           23m
+deployment.apps/audit            1/1     1            1           23m
+deployment.apps/keycloak         1/1     1            1           23m
+deployment.apps/policy-guard     1/1     1            1           23m
+deployment.apps/postgres         1/1     1            1           23m
+deployment.apps/reconciler       1/1     1            1           23m
+deployment.apps/redis            1/1     1            1           23m
+
+NAME                                  READY   STATUS    RESTARTS   AGE
+pod/access-service-67b57f9764-5kt6r   1/1     Running   0          92s
+pod/access-service-67b57f9764-rtdxh   1/1     Running   0          99s
+pod/access-service-67b57f9764-s5lm5   1/1     Running   0          106s
+pod/audit-8784486ff-lqsbq             1/1     Running   0          4m43s
+pod/keycloak-7bd8c48b86-4r7ht         1/1     Running   0          4m43s
+pod/policy-guard-69478d64c4-6d2zg     1/1     Running   0          106s
+pod/postgres-7d99b47dc7-qwh7z         1/1     Running   0          14m
+pod/reconciler-86f484cb89-29dvd       1/1     Running   0          4m43s
+pod/redis-68b445fd59-fvnw8            1/1     Running   0          21m
+
+NAME                     TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+service/access-service   ClusterIP   10.108.202.46   <none>        8000/TCP   23m
+service/audit            ClusterIP   10.102.99.146   <none>        8000/TCP   23m
+service/keycloak         ClusterIP   10.110.122.31   <none>        8080/TCP   23m
+service/policy-guard     ClusterIP   10.110.98.10    <none>        8000/TCP   23m
+service/postgres         ClusterIP   10.101.12.215   <none>        5432/TCP   23m
+service/reconciler       ClusterIP   10.97.205.225   <none>        8000/TCP   23m
+service/redis            ClusterIP   10.97.106.157   <none>        6379/TCP   23m
+
+NAME                                  STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/postgres-data   Bound    pvc-80c63564-bbaa-4747-b604-0c866e0b02fd   1Gi        RWO            standard       <unset>                 23m
+
+NAME                                                                  POD-SELECTOR                                            AGE
+networkpolicy.networking.k8s.io/allow-prometheus                      app in (access-service,audit,policy-guard,reconciler)   23m
+networkpolicy.networking.k8s.io/allow-subjects                        app in (access-service,keycloak)                        23m
+networkpolicy.networking.k8s.io/default-deny-ingress                  <none>                                                  23m
+networkpolicy.networking.k8s.io/egress-access-service                 app=access-service                                      23m
+networkpolicy.networking.k8s.io/egress-audit                          app=audit                                               23m
+networkpolicy.networking.k8s.io/egress-keycloak                       app=keycloak                                            23m
+networkpolicy.networking.k8s.io/egress-policy-guard                   app=policy-guard                                        23m
+networkpolicy.networking.k8s.io/egress-postgres                       app=postgres                                            23m
+networkpolicy.networking.k8s.io/egress-reconciler                     app=reconciler                                          23m
+networkpolicy.networking.k8s.io/egress-redis                          app=redis                                               23m
+networkpolicy.networking.k8s.io/internal-services                     app in (audit,policy-guard)                             23m
+networkpolicy.networking.k8s.io/keycloak-management-from-prometheus   app=keycloak                                            4m43s
+networkpolicy.networking.k8s.io/stores-from-services                  app in (postgres,redis)                                 23m
+NAME                                 READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/grafana              1/1     1            1           20m
+deployment.apps/kube-state-metrics   1/1     1            1           20m
+deployment.apps/prometheus           1/1     1            1           20m
+
+NAME                                     READY   STATUS    RESTARTS   AGE
+pod/grafana-7bdf8d5757-dnkzj             1/1     Running   0          3m57s
+pod/kube-state-metrics-6499bb98c-5cw6s   1/1     Running   0          20m
+pod/prometheus-ddc687f48-c7b9f           1/1     Running   0          3m56s
+
+NAME                         TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE
+service/grafana              ClusterIP   10.105.233.184   <none>        3000/TCP   20m
+service/kube-state-metrics   ClusterIP   10.101.180.66    <none>        8080/TCP   20m
+service/prometheus           ClusterIP   10.99.225.23     <none>        9090/TCP   20m
+
+NAME                                    STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/prometheus-data   Bound    pvc-c3482fb3-dd7d-41aa-940b-021855411dce   5Gi        RWO            standard       <unset>                 20m
+NAME                                  STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/postgres-data   Bound    pvc-11445c43-9f09-491b-96a9-c9bd0fc83589   1Gi        RWO            standard       <unset>                 3d
+NAME                                    STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/prometheus-data   Bound    pvc-bcba9770-18b8-4507-b891-366a38d5b8f4   5Gi        RWO            standard       <unset>                 3d
+NAME               TYPE
+hdfs-credentials   Opaque
+keycloak-realm     Opaque
+pattern-secrets    Opaque
+NAME             NO_PRIVILEGE_ESCALATION   RUN_AS_NONROOT   DROPPED   SA_TOKEN
+access-service   false                     true             [ALL]     false
+ubi148hdfs-namenode-1: нет опубликованных портов
+ubi148hdfs-datanode-1: нет опубликованных портов
+ubi148hdfs-kdc-1: нет опубликованных портов
+ubi148hdfs-ldap-1: нет опубликованных портов
+ubi148-ranger-ranger-1: нет опубликованных портов
+no
+no
+If you don't see a command prompt, try pressing enter.
+Calico изолировал запрос тестового пода к внутреннему audit
+pod "ubi148-network-check" deleted
+audit POST без credentials: 401
+audit GET извне административного журнала: 403
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       4.8Gi       955Mi        87Mi        10Gi        10Gi
+Swap:          4.1Gi       2.1Mi       4.1Gi
+NAME                              CPU %     MEM USAGE / LIMIT
+ubi148hdfs-namenode-1             0.42%     486.7MiB / 1.367GiB
+ubi148-ranger-ranger-usersync-1   0.10%     220.4MiB / 512MiB
+ubi148-ranger-ranger-1            0.11%     627.8MiB / 1.125GiB
+ubi148hdfs-kdc-1                  0.00%     2.996MiB / 96MiB
+ubi148-ranger-ranger-db-1         0.02%     57.25MiB / 512MiB
+ubi148hdfs-datanode-1             181.36%   403.2MiB / 960MiB
+ubi148hdfs-ldap-1                 0.00%     21.79MiB / 256MiB
+minikube                          63.55%    2.702GiB / 8GiB
+Prometheus targets: [('cadvisor', None, 'up'), ('keycloak', None, 'up'), ('kube-state-metrics', None, 'up'), ('pattern', 'audit', 'up'), ('pattern', 'reconciler', 'up'), ('pattern', 'policy-guard', 'up'), ('pattern', 'access-service', 'up'), ('pattern', 'access-service', 'up'), ('pattern', 'access-service', 'up')]
+kube_deployment_status_replicas_available{namespace="bigdata-real",deployment="access-service"} [(None, '3')]
+sum by (result) (access_decisions_total) [('allowed', '122'), ('denied', '23')]
+max(access_snapshot_age_seconds) [(None, '28.417532916995697')]
+guard_ranger_admin_up [(None, '1')]
+guard_ranger_excess_paths [(None, '0')]
+guard_placement_changes_total [('verified', '3'), ('quarantined', '0')]
+rate(reconcile_cycle_seconds_count[3m]) [(None, '0.03636363636363636')]
+time() - max(reconcile_last_success_timestamp_seconds) [(None, '12.684324264526367')]
+sum by (container) (rate(container_cpu_usage_seconds_total{namespace="bigdata-real",container!="",container!="POD"}[2m])) [('redis', '0.005299568387877889'), ('postgres', '0.03362652284151847'), ('audit', '0.01564214871821008'), ('keycloak', '0.1151542698652134'), ('reconciler', '0.004126101119913642'), ('access-service', '0.09829162298795754'), ('policy-guard', '0.01552046670517772')]
+sum by (container) (container_memory_working_set_bytes{namespace="bigdata-real",container!="",container!="POD"}) [('redis', '8511488'), ('access-service', '486260736'), ('keycloak', '1026134016'), ('policy-guard', '149344256'), ('postgres', '54231040'), ('audit', '49049600'), ('reconciler', '47689728'), ('ubi148-network-check', '9641984')]
+{
+  "database": "ok",
+  "version": "11.6.3",
+  "commit": "2187e5a58be60393219b4052f33dab22fffa8158"
+}

@@ -1,0 +1,21 @@
+Удаление access-service-5948ddcbb7-fl6m8: ready=2, OPEN=200, t=0.37 с
+Удаление access-service-5948ddcbb7-fl6m8: ready=2, OPEN=200, t=1.25 с
+Удаление access-service-5948ddcbb7-fl6m8: ready=2, OPEN=200, t=2.01 с
+Удаление access-service-5948ddcbb7-fl6m8: ready=2, OPEN=200, t=2.80 с
+Удаление access-service-5948ddcbb7-fl6m8: ready=2, OPEN=200, t=3.59 с
+Удаление access-service-5948ddcbb7-fl6m8: ready=2, OPEN=200, t=4.38 с
+Удаление access-service-5948ddcbb7-fl6m8: ready=2, OPEN=200, t=5.14 с
+Удаление access-service-5948ddcbb7-fl6m8: ready=2, OPEN=200, t=5.92 с
+Удаление access-service-5948ddcbb7-fl6m8: ready=2, OPEN=200, t=6.69 с
+Удаление access-service-5948ddcbb7-fl6m8: ready=3, OPEN=200, t=7.46 с
+Нормальный цикл policy-guard: 1; 0.01 с
+Ranger Admin остановлен, t=10.24 с
+Чтение через кэш HDFS-плагина: 200; 10.55 с
+PAP: отзыв членства petrov в эталоне: 403; 15.68 с
+Policy-guard обнаружил недоступность Admin: 0; 46.53 с
+Оповещение Ranger Admin: firing; 118.66 с
+Возраст успешного цикла reconciler (с): 1796156896.002
+Policy-guard возобновил сверку: 1; 34.07 с
+Оповещение Ranger Admin снято: inactive; 44.09 с
+Исходный эталон снова обслуживается: 200; 44.31 с
+Kubernetes C3 and replica suite complete

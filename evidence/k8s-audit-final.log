@@ -1,0 +1,49 @@
+Tue Dec  1 08:39:32 PM UTC 2026
+ subject  | action |   result    | count 
+----------+--------+-------------+-------
+ petrov   | CREATE | denied:403  |     2
+ petrov   | MKDIRS | denied:403  |     2
+ petrov   | OPEN   | allowed:200 |   144
+ petrov   | OPEN   | denied:403  |    22
+ sidorova | CREATE | allowed:201 |     2
+ sidorova | CREATE | denied:409  |     5
+ sidorova | CREATE | denied:503  |     1
+ sidorova | MKDIRS | allowed:200 |     6
+ sidorova | MKDIRS | denied:403  |    25
+ sidorova | OPEN   | allowed:200 |     1
+          | OPEN   | denied:401  |     3
+(11 rows)
+
+           kind           | subject |  result  |                          reason                           
+--------------------------+---------+----------+-----------------------------------------------------------
+ ranger_inspection_failed |         | error    | ConnectError
+ extra_member             | petrov  | reported | требуется проверка авторитетного каталога администратором
+ ranger_inspection_failed |         | error    | ConnectError
+ extra_member             | petrov  | reported | требуется проверка авторитетного каталога администратором
+ ranger_inspection_failed |         | error    | ConnectTimeout
+ extra_member             | petrov  | reported | требуется проверка авторитетного каталога администратором
+ extra_member             | petrov  | reported | требуется проверка авторитетного каталога администратором
+ ranger_inspection_failed |         | error    | ConnectError
+ ranger_inspection_failed |         | error    | ConnectError
+ ranger_inspection_failed |         | error    | ConnectTimeout
+(10 rows)
+
+                                path                                | category | materialized |   state    
+--------------------------------------------------------------------+----------+--------------+------------
+ /data/marts/sales/incoming                                         | anon     | t            | verified
+ /data/marts/sales/incoming/acceptance-1c40f3cc8c3d                 | anon     | t            | verified
+ /data/marts/sales/incoming/acceptance-1c40f3cc8c3d/ready           | anon     | t            | verified
+ /data/marts/sales/incoming/acceptance-1c40f3cc8c3d/stream.bin      | anon     | t            | verified
+ /data/marts/sales/incoming/acceptance-f8b690b6e135                 | anon     | t            | verified
+ /data/marts/sales/incoming/acceptance-f8b690b6e135/interrupted.bin | anon     | f            | unverified
+ /data/marts/sales/incoming/acceptance-f8b690b6e135/ready           | anon     | t            | verified
+ /data/marts/sales/incoming/acceptance-f8b690b6e135/stream.bin      | anon     | t            | verified
+(8 rows)
+
+Checking /etc/prometheus/prometheus.yml
+  SUCCESS: 1 rule files found
+ SUCCESS: /etc/prometheus/prometheus.yml is valid prometheus config file syntax
+
+Checking /etc/prometheus/rules.yml
+  SUCCESS: 14 rules found
+

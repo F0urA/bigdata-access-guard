@@ -1,0 +1,5 @@
+Категория pdn и группа analysts: HTTP 403
+Категория pdn и группа pdn_operators: HTTP 200
+Иванов отсутствует в LDAP, JWT не выдан: HTTP 401
+K8s через port-forward, bytes=31, n=25, workers=1, p50_ms=123.10, p95_ms=140.21, RPS=7.94, elapsed_s=3.15
+K8s через port-forward, bytes=31, n=80, workers=4, p50_ms=267.69, p95_ms=339.25, RPS=14.93, elapsed_s=5.36

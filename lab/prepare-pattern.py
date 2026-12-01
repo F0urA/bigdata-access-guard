@@ -1,5 +1,6 @@
 """Готовит отдельное Kubernetes-развёртывание защищённого профиля."""
 import base64
+import hashlib
 import json
 import os
 import secrets
@@ -14,11 +15,12 @@ STATE = LAB / "state"
 ROOT = LAB.parent
 NAMESPACE = "bigdata-real"
 APPS = ("access-service", "audit", "policy-guard", "reconciler")
+AUDIT_PRODUCERS = ("access-service", "policy-guard", "reconciler")
 FILES = ("postgres", "redis", "keycloak", *APPS, "networkpolicy")
 STORE_IMAGES = {
-    "postgres": "postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bbfffb3dd53ff556325114b08afb6d",
-    "redis": "redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d3448d4fe859cccb20e0cf287fbe",
-    "keycloak": "quay.io/keycloak/keycloak:26.0.7@sha256:4388e2379b7e870a447adbe7b80bd61f5fbf04e9925832b19669fda4957f05a81",
+    "postgres": "postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d",
+    "redis": "redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+    "keycloak": "quay.io/keycloak/keycloak:26.0.7@sha256:4388e2379b7e870a447adbe7b80bd61f5fbf04e925832b19669fda4957f05a81",
 }
 
 
@@ -36,6 +38,15 @@ def resource(kind, name, **values):
 
 def app_credentials(values):
     return resource("Secret", "pattern-secrets", stringData=values)
+
+
+def audit_token_key(producer):
+    return "AUDIT_TOKEN_" + producer.upper().replace("-", "_")
+
+
+def secret_env(container, name, key):
+    container["env"].append({"name": name, "valueFrom": {"secretKeyRef": {
+        "name": "pattern-secrets", "key": key}}})
 
 
 def keycloak_realm(values):
@@ -100,6 +111,18 @@ def update_deployment(document, aliases):
     if name in APPS:
         container["image"] = "pattern/" + name + ":ubi148-secure"
         container["imagePullPolicy"] = "Never"
+        image_id = subprocess.check_output(
+            ["docker", "image", "inspect", "--format", "{{.Id}}", container["image"]],
+            text=True,
+        ).strip()
+        document["spec"]["template"]["metadata"].setdefault("annotations", {})[
+            "ubi148.local/image-id"] = image_id
+    if name in AUDIT_PRODUCERS:
+        secret_env(container, "AUDIT_INGEST_TOKEN", audit_token_key(name))
+    if name == "audit":
+        for producer in AUDIT_PRODUCERS:
+            key = audit_token_key(producer)
+            secret_env(container, key, key)
     elif name in STORE_IMAGES:
         container["image"] = STORE_IMAGES[name]
     allowed = {"access-service": {"namenode", "datanode", "kdc"}, "policy-guard": {"ranger"},
@@ -110,13 +133,25 @@ def update_deployment(document, aliases):
     if name == "postgres":
         container.pop("envFrom", None)
         for key in ("POSTGRES_PASSWORD", "ACCESS_DB_PASSWORD", "GUARD_DB_PASSWORD",
-                    "RECONCILER_DB_PASSWORD", "AUDIT_DB_PASSWORD"):
+                    "RECONCILER_DB_PASSWORD", "AUDIT_DB_PASSWORD", "KEYCLOAK_DB_PASSWORD"):
             container["env"].append({"name": key, "valueFrom": {"secretKeyRef": {
                 "name": "pattern-secrets", "key": key}}})
     if name == "keycloak":
         for item in container["env"]:
             if item["name"] == "KC_HOSTNAME":
                 item["value"] = "http://127.0.0.1:18180"
+        container["args"] = ["start", "--import-realm", "--cache=local"]
+        container["ports"].append({"name": "management", "containerPort": 9000})
+        container["env"].extend({"name": key, "value": value} for key, value in {
+            "KC_HTTP_ENABLED": "true", "KC_DB": "postgres", "KC_DB_URL_HOST": "postgres",
+            "KC_DB_URL_DATABASE": "keycloak", "KC_DB_USERNAME": "keycloak",
+            "KC_METRICS_ENABLED": "true",
+        }.items())
+        container["env"].append({"name": "KC_DB_PASSWORD", "valueFrom": {"secretKeyRef": {
+            "name": "pattern-secrets", "key": "KEYCLOAK_DB_PASSWORD"}}})
+        for kind, path in (("startupProbe", "started"), ("livenessProbe", "live"), ("readinessProbe", "ready")):
+            container[kind] = {"httpGet": {"path": "/health/" + path, "port": 9000}, "periodSeconds": 5}
+        container["startupProbe"]["failureThreshold"] = 48
     if name == "reconciler":
         container["env"] = [item for item in container["env"] if item["name"] != "RANGER_PASSWORD"]
         container["env"].append({"name": "RECONCILER_CLIENT_SECRET", "valueFrom": {"secretKeyRef": {
@@ -137,6 +172,13 @@ def namespaced_manifests(aliases):
             if document["metadata"]["name"] == "allow-prometheus":
                 document["spec"]["ingress"][0]["from"][0]["namespaceSelector"]["matchLabels"][
                     "kubernetes.io/metadata.name"] = "monitoring-real"
+            if document["metadata"]["name"] == "allow-subjects":
+                document["spec"]["ingress"][0]["ports"] = [{"port": 8000}, {"port": 8080}]
+            if document["metadata"]["name"] == "default-deny-ingress":
+                document["spec"]["policyTypes"].append("Egress")
+            if document["metadata"]["name"] == "stores-from-services":
+                document["spec"]["ingress"].append({"from": [{"podSelector": {
+                    "matchLabels": {"app": "keycloak"}}}], "ports": [{"port": 5432}]})
             if document["kind"] == "Deployment":
                 update_deployment(document, aliases)
             if document["kind"] == "Service" and document["spec"].get("type") == "NodePort":
@@ -152,7 +194,7 @@ def egress_policies(aliases):
     peers = {"access-service": {"postgres": 5432, "redis": 6379, "keycloak": 8080, "audit": 8000},
              "policy-guard": {"postgres": 5432, "audit": 8000},
              "reconciler": {"postgres": 5432, "keycloak": 8080, "audit": 8000},
-             "audit": {"postgres": 5432}}
+             "audit": {"postgres": 5432}, "keycloak": {"postgres": 5432}}
     dns = {"to": [{"namespaceSelector": {"matchLabels": {"kubernetes.io/metadata.name": "kube-system"}},
                    "podSelector": {"matchLabels": {"k8s-app": "kube-dns"}}}],
            "ports": [{"port": 53, "protocol": p} for p in ("UDP", "TCP")]}
@@ -174,28 +216,42 @@ def main():
     values = {key: get_secret(key) for key in (
         "POSTGRES_PASSWORD", "ACCESS_DB_PASSWORD", "GUARD_DB_PASSWORD", "RECONCILER_DB_PASSWORD",
         "AUDIT_DB_PASSWORD", "REDIS_PASSWORD", "KEYCLOAK_CLIENT_SECRET", "RECONCILER_CLIENT_SECRET",
-        "KC_BOOTSTRAP_ADMIN_PASSWORD")}
+        "KC_BOOTSTRAP_ADMIN_PASSWORD", "KEYCLOAK_DB_PASSWORD")}
     values["REDIS_URL"] = "redis://:" + values["REDIS_PASSWORD"] + "@redis:6379/0"
+    values.update((audit_token_key(name), get_secret(audit_token_key(name))) for name in AUDIT_PRODUCERS)
     values["RANGER_PASSWORD"] = Path(os.environ["LAB_RANGER_READ_PASSWORD_FILE"]).read_text(encoding="utf-8").strip()
     config = yaml.safe_load((ROOT / "k8s" / "01-configmap.yaml").read_text(encoding="utf-8"))["data"]
     config.update(PATTERN_BACKEND="secure", TOKEN_ISSUER="http://127.0.0.1:18180/realms/bigdata",
                   HDFS_URL="https://namenode.lab.test:9871", HDFS_DATANODES="https://datanode.lab.test:9865",
                   HDFS_PRINCIPAL="gateway@LAB.TEST", HDFS_HTTP_PRINCIPAL="HTTP/namenode.lab.test@LAB.TEST",
                   HDFS_KEYTAB="/run/hdfs/gateway.keytab", HDFS_CA_FILE="/run/hdfs/ca.crt",
+                  HDFS_WRITE_ROOT="/data/marts/sales/incoming", HDFS_TRUSTED_ADMIN="hdfs",
                   KRB5_CONFIG="/run/hdfs/krb5.conf", RANGER_SERVICE="ubi148-hdfs",
-                  RANGER_URL="http://ranger.lab.test:6080", RANGER_USER=os.environ["LAB_RANGER_READ_USER"])
+                  RANGER_URL="http://ranger.lab.test:6080", RANGER_USER=os.environ["LAB_RANGER_READ_USER"],
+                  RECONCILE_PERIOD="30")
     for key in ("GUARD_URL", "HDFS_PROXY_USER"):
         config.pop(key, None)
     credentials = {path.name: base64.b64encode(path.read_bytes()).decode() for path in (
         STATE / "gateway" / "gateway.keytab", STATE / "gateway" / "ca.crt", LAB / "krb5.conf")}
     postgres = {path.name: path.read_text(encoding="utf-8") for path in sorted((ROOT / "db").iterdir()) if path.is_file()}
-    postgres["04-lab-files.sql"] = """INSERT INTO objects (path, category, state) VALUES
-('/data/marts/sales/report.txt', 'anon', 'verified'),
-('/data/marts/sales/large.bin', 'anon', 'verified') ON CONFLICT DO NOTHING;"""
+    postgres["04-lab-files.sql"] = (LAB / "seed-pap.sql").read_text(encoding="utf-8")
+    postgres["06-keycloak.sh"] = (LAB / "init-keycloak-db.sh").read_text(encoding="utf-8")
+    resources = list(namespaced_manifests(aliases))
+    config_revision = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
+    for document in resources:
+        if document["kind"] == "Deployment" and document["metadata"]["name"] in APPS:
+            document["spec"]["template"]["metadata"]["annotations"]["ubi148.local/config"] = config_revision
     documents = [{"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": NAMESPACE}},
                  resource("ConfigMap", "pattern-config", data=config), resource("ConfigMap", "postgres-init", data=postgres),
                  app_credentials(values), keycloak_realm(values), resource("Secret", "hdfs-credentials", data=credentials),
-                 *namespaced_manifests(aliases), *egress_policies(aliases)]
+                 *resources, *egress_policies(aliases)]
+    documents.append({"apiVersion": "networking.k8s.io/v1", "kind": "NetworkPolicy",
+        "metadata": {"name": "keycloak-management-from-prometheus", "namespace": NAMESPACE},
+        "spec": {"podSelector": {"matchLabels": {"app": "keycloak"}}, "policyTypes": ["Ingress"],
+                 "ingress": [{"from": [{"namespaceSelector": {"matchLabels": {
+                     "kubernetes.io/metadata.name": "monitoring-real"}},
+                     "podSelector": {"matchLabels": {"app": "prometheus"}}}],
+                     "ports": [{"port": 9000}]}]}})
     path = STATE / "pattern" / "k8s.yaml"
     path.write_text(yaml.safe_dump_all(documents, allow_unicode=True, sort_keys=False), encoding="utf-8")
     print(path)

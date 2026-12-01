@@ -36,8 +36,7 @@ async def run_cycle(source, repo, audit, reconcile=reconcile_cycle):
                          severity="high")
         return
     FOUND.set(len(found))
-    LAST_OK.set(0)
-    STARTED.set(time.time())
+    LAST_OK.set(time.time())
     await audit.send("reconcile_done", "ok",
                      reason="сверка выполнена, расхождений — %d"
                      % len(found))
@@ -55,7 +54,8 @@ async def lifespan(app):
     if not 0 < period < 3600:
         raise RuntimeError("период сверки должен быть между 0 и 3600 с")
     PERIOD.set(period)
-    LAST_OK.set(time.time())
+    STARTED.set(time.time())
+    LAST_OK.set(0)
     async with httpx.AsyncClient(timeout=10.0, trust_env=False) as http:
         if backend_mode() == "secure":
             source = KeycloakDirectory(

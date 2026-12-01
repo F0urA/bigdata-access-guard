@@ -12,26 +12,44 @@ fi
 test -r "${LAB_RANGER_READ_PASSWORD_FILE:?Укажите файл пароля scoped Ranger reader}"
 : "${LAB_RANGER_READ_USER:?Укажите имя scoped Ranger reader}"
 kubectl --context "$profile" -n kube-system get daemonset calico-node >/dev/null
-minikube -p "$profile" status >/dev/null
+kubectl --context "$profile" wait --for=condition=Ready "node/$profile" --timeout=90s >/dev/null
 
-for service in access_service policy_guard reconciler audit; do
-    image="pattern/$(printf '%s' "$service" | tr _ -):ubi148-secure"
-    kerberos=0
-    if [ "$service" = access_service ]; then kerberos=1; fi
-    docker build --build-arg "SERVICE=$service" --build-arg "WITH_KERBEROS=$kerberos" -t "$image" .
-    minikube -p "$profile" image load "$image" --overwrite=true
-done
+case ${1:-} in
+    "")
+        for service in access_service policy_guard reconciler audit; do
+            image="pattern/$(printf '%s' "$service" | tr _ -):ubi148-secure"
+            kerberos=0
+            if [ "$service" = access_service ]; then kerberos=1; fi
+            docker build --build-arg "SERVICE=$service" --build-arg "WITH_KERBEROS=$kerberos" -t "$image" .
+            minikube -p "$profile" image load "$image" --overwrite=true
+        done
+        ;;
+    --reuse-images) ;;
+    *) printf 'Использование: %s [--reuse-images]\n' "$0" >&2; exit 2 ;;
+esac
 
 address=$(docker inspect --format '{{with index .NetworkSettings.Networks "ubi148-backend"}}{{.IPAddress}}{{end}}' "$profile")
 if [ -z "$address" ]; then
     docker network connect --ip 172.30.148.21 ubi148-backend "$profile"
     address=172.30.148.21
 fi
+core=lab/state/config/core-site.xml
+hdfs=lab/state/config/hdfs-site.xml
+before=$(sha256sum "$core" "$hdfs")
 LAB_GATEWAY_HOSTS="172.30.148.20,$address" "$py" lab/init_hdfs.py
-compose restart namenode
+if [ "$before" != "$(sha256sum "$core" "$hdfs")" ]; then
+    compose restart namenode
+fi
 manifest=$("$py" lab/prepare-pattern.py)
 kubectl --context "$profile" apply --server-side -f "$manifest"
-for service in postgres redis keycloak audit policy-guard reconciler access-service; do
+kubectl --context "$profile" -n bigdata-real rollout status deployment/postgres --timeout=6m
+kubectl --context "$profile" -n bigdata-real exec -i deploy/postgres -- \
+    psql -X -v ON_ERROR_STOP=1 -U pattern_admin -d pattern < db/05-placements.sql
+kubectl --context "$profile" -n bigdata-real exec -i deploy/postgres -- \
+    psql -X -v ON_ERROR_STOP=1 -U pattern_admin -d pattern < lab/seed-pap.sql
+kubectl --context "$profile" -n bigdata-real exec deploy/postgres -- \
+    sh /docker-entrypoint-initdb.d/06-keycloak.sh
+for service in redis keycloak audit policy-guard reconciler access-service; do
     kubectl --context "$profile" -n bigdata-real rollout status "deployment/$service" --timeout=6m
 done
 

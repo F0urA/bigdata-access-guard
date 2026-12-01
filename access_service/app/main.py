@@ -24,7 +24,8 @@ from .checks import (OPERATIONS, Denied, check_object, check_permission,
                      check_ready, check_subject, declared_category,
                      verify_token)
 from .hdfs import forward_to_hdfs, place_object
-from .secure_hdfs import SecureWebHDFS, Spnego, open_parameters
+from .placement import PlacementRegistry, place, placement_parameters
+from .secure_hdfs import SecureWebHDFS, Spnego, open_parameters, valid_path
 from .snapshot import Snapshot, load_reference
 
 log = logging.getLogger("access-service")
@@ -55,6 +56,8 @@ class Context:
     guard_url: str
     attrs_ttl: float
     secure_hdfs: SecureWebHDFS | None = None
+    write_root: str = ""
+    placements: PlacementRegistry | None = None
 
 
 async def load_attrs(ctx, login, path, subject_id=None):
@@ -70,7 +73,10 @@ async def load_attrs(ctx, login, path, subject_id=None):
             # роль PIP для тестового профиля, но кэш не выдаёт разрешений здесь.
             await ctx.redis.ping()
             subject = await ctx.directory.user_attrs(login, subject_id)
-            obj = (await ctx.registry.lookup((path,))).get(path)
+            if ctx.write_root and (path == ctx.write_root or path.startswith(ctx.write_root + "/")):
+                obj = await ctx.placements.lookup(path)
+            else:
+                obj = (await ctx.registry.lookup((path,))).get(path)
             if obj is None:
                 obj = {"path": path, "category": None, "state": None}
     except Exception as exc:          # недоступен Redis или источник
@@ -107,20 +113,28 @@ async def handle_request(ctx, request, path):
             ctx.issuer, ctx.audience, with_subject_id=ctx.secure_hdfs is not None)
         if ctx.secure_hdfs:
             login, subject_id = identity
-            query = open_parameters(request.method, path, params)
+            if request.method == "PUT":
+                category, size = placement_parameters(request, path, ctx.write_root, op)
+            else:
+                query = open_parameters(request.method, path, params)
         else:
             login, subject_id = identity, None
         subject, obj = await load_attrs(ctx, login, path, subject_id)
         check_ready(ctx.snapshot, subject, obj)
         ref = ctx.snapshot.ref
         check_subject(ref, login, subject)
-        declared = declared_category(op, params)
-        check_object(obj, op, action, declared)
-        check_permission(ref, login, subject, obj, action, declared)
-        if ctx.secure_hdfs:
-            resp = await ctx.secure_hdfs.open(path, query, login)
+        if ctx.secure_hdfs and request.method == "PUT":
+            resp = await place(ctx, request, path, login, subject, ref, op, category, size)
         else:
-            resp = await execute(ctx, request, path, login, declared)
+            declared = declared_category(op, params)
+            check_object(obj, op, action, declared)
+            check_permission(ref, login, subject, obj, action, declared)
+            if ctx.secure_hdfs:
+                if obj.get("kind") == "directory":
+                    raise Denied(403, 4, "OPEN поддерживается для файлов")
+                resp = await ctx.secure_hdfs.open(path, query, login)
+            else:
+                resp = await execute(ctx, request, path, login, declared)
         stage, reason = 6, "проверки пройдены, ответ HDFS"
         ok = resp.status_code < 400
         result = "allowed" if ok else "hdfs_denied"
@@ -131,7 +145,8 @@ async def handle_request(ctx, request, path):
     DECISIONS.labels(result, str(stage)).inc()
     await ctx.audit.send(
         "access_decision", "%s:%d" % (result, resp.status_code),
-        subject=login, object=path, action=op,
+        subject=login, object=path[:1024] if "\n" not in path and "\r" not in path else None,
+        action=op if op in OPERATIONS else None,
         reason="этап %d: %s" % (stage, reason),
         severity="info" if result == "allowed" else "warning")
     return resp
@@ -144,8 +159,7 @@ async def refresh_snapshot(snapshot, dsn, period):
             snapshot.load(await load_reference(dsn))
         except Exception as exc:
             log.warning("снимок не обновлён, возраст %.0f с: %s",
-                        snapshot.age(), exc)
-        SNAPSHOT_AGE.set(min(snapshot.age(), 1e9))
+                        snapshot.age(), type(exc).__name__)
         await asyncio.sleep(period)
 
 
@@ -154,6 +168,10 @@ def build_context(http, secure_hdfs=None):
     realm = env("KEYCLOAK_REALM", "bigdata")
     certs = "%s/realms/%s/protocol/openid-connect/certs" % (keycloak,
                                                            realm)
+    write_root = env("HDFS_WRITE_ROOT", "") if secure_hdfs else ""
+    if write_root:
+        valid_path(write_root)
+    dsn = database_url()
     return Context(
         snapshot=Snapshot(env_float("SNAPSHOT_MAX_AGE", 300)),
         jwks=jwt.PyJWKClient(certs, lifespan=300, timeout=5),
@@ -166,7 +184,7 @@ def build_context(http, secure_hdfs=None):
                                     env("KEYCLOAK_CLIENT_ID",
                                         "access-service"),
                                     env("KEYCLOAK_CLIENT_SECRET")),
-        registry=ObjectRegistry(database_url()),
+        registry=ObjectRegistry(dsn),
         http=http,
         audit=AuditClient(http, env("AUDIT_URL", "http://audit:8000"),
                           "access-service"),
@@ -175,6 +193,8 @@ def build_context(http, secure_hdfs=None):
         guard_url=env("GUARD_URL", "http://policy-guard:8000"),
         attrs_ttl=env_float("ATTRS_TTL", 60),
         secure_hdfs=secure_hdfs,
+        write_root=write_root,
+        placements=PlacementRegistry(dsn) if write_root else None,
     )
 
 
@@ -199,6 +219,7 @@ async def lifespan(app):
 @asynccontextmanager
 async def serve_context(app, ctx):
     SNAPSHOT_LIMIT.set(ctx.snapshot.max_age)
+    SNAPSHOT_AGE.set_function(lambda: min(ctx.snapshot.age(), 1e9))
     app.state.ctx = ctx
     task = asyncio.create_task(refresh_snapshot(ctx.snapshot, database_url(),
                                                 env_float("SNAPSHOT_REFRESH", 30)))

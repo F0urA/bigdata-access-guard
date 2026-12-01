@@ -1,0 +1,14 @@
+MKDIRS без права place: HTTP 403
+MKDIRS с другой категорией: HTTP 403
+MKDIRS: HTTP 200
+повтор MKDIRS: HTTP 200
+CREATE без права place: HTTP 403
+OPEN до завершения записи: HTTP 403
+конкурентный CREATE по тому же пути: HTTP 409
+CREATE: HTTP 201
+CREATE: bytes=335544320, время=25.08 с, объект=/data/marts/sales/incoming/acceptance-f8b690b6e135/stream.bin
+повтор CREATE: HTTP 409
+OPEN: HTTP 200, bytes=335544320, sha256=9942003e84c1648820149cb7b82869eb1e6515ddd04951bd2c69f9273b09c053, публикация=6.33 с, скачивание=39.33 с
+OPEN после обрыва записи: HTTP 403
+повтор после обрыва записи: HTTP 409
+Пиковая память клиента: 32296 КиБ

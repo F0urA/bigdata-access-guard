@@ -1,0 +1,13 @@
+NAME             REPLICAS
+access-service   3
+audit            1
+emulator         1
+keycloak         1
+policy-guard     1
+postgres         1
+reconciler       1
+redis            1
+NAME                 REPLICAS
+grafana              1
+kube-state-metrics   1
+prometheus           1

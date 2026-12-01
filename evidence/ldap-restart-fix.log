@@ -1,0 +1,2 @@
+/lab/ldap.sh: 5: cannot create /tmp/slapd.conf: Permission denied
+running healthy

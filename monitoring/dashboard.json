@@ -152,7 +152,7 @@
         {
           "expr": "access_snapshot_age_seconds",
           "refId": "A",
-          "legendFormat": "__auto"
+          "legendFormat": "{{pod}}"
         }
       ],
       "fieldConfig": {
@@ -234,7 +234,7 @@
       },
       "targets": [
         {
-          "expr": "time() - reconcile_last_success_timestamp_seconds",
+          "expr": "time() - (reconcile_last_success_timestamp_seconds > 0)",
           "refId": "A",
           "legendFormat": "__auto"
         }
@@ -385,6 +385,28 @@
         },
         "overrides": []
       }
+    },
+    {
+      "id": 14,
+      "title": "Снимок Ranger Admin доступен",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 45, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"expr": "guard_ranger_admin_up", "refId": "A", "legendFormat": "Снимок Ranger"},
+        {"expr": "guard_ranger_excess_paths", "refId": "B", "legendFormat": "Пути с лишними разрешениями"}
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Проверка новых объектов за 15 минут",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 53, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"expr": "sum by (state) (increase(guard_placement_changes_total[15m]))",
+         "refId": "A", "legendFormat": "{{state}}"}
+      ]
     }
   ]
 }

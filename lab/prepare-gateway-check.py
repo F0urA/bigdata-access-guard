@@ -32,10 +32,12 @@ def main():
     values = {
         "postgres": {**{k: secrets[k] for k in (
             "POSTGRES_PASSWORD", "ACCESS_DB_PASSWORD", "GUARD_DB_PASSWORD", "RECONCILER_DB_PASSWORD",
-            "AUDIT_DB_PASSWORD")}, "POSTGRES_USER": "pattern_admin", "POSTGRES_DB": "pattern"},
+            "AUDIT_DB_PASSWORD", "KEYCLOAK_DB_PASSWORD")}, "POSTGRES_USER": "pattern_admin", "POSTGRES_DB": "pattern"},
         "redis": {"REDIS_PASSWORD": secrets["REDIS_PASSWORD"]},
-        "audit": {**db, "DB_USER": "audit", "DB_PASSWORD": secrets["AUDIT_DB_PASSWORD"]},
+        "audit": {**db, "DB_USER": "audit", "DB_PASSWORD": secrets["AUDIT_DB_PASSWORD"],
+                  **{key: value for key, value in secrets.items() if key.startswith("AUDIT_TOKEN_")}},
         "access-service": {**db, "DB_USER": "access_service", "DB_PASSWORD": secrets["ACCESS_DB_PASSWORD"],
+                           "AUDIT_INGEST_TOKEN": secrets["AUDIT_TOKEN_ACCESS_SERVICE"],
                            "REDIS_URL": secrets["REDIS_URL"], "KEYCLOAK_CLIENT_SECRET": secrets["KEYCLOAK_CLIENT_SECRET"],
                            **{key: config[key] for key in (
                                "HDFS_URL", "HDFS_DATANODES", "HDFS_PRINCIPAL", "HDFS_HTTP_PRINCIPAL",

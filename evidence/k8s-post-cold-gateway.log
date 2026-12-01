@@ -1,0 +1,5 @@
+Запрос без JWT: HTTP 401
+Легитимное чтение: HTTP 200, bytes=31, sha256=fc25a47e3721d25ada459701e050cfd4df6494c9e83159e2712d60a3ec15de08
+gateway after cold restart verified
+OPEN: HTTP 200, bytes=33554432, sha256=83ee47245398adee79bd9c0a8bc57b821e92aba10f5f9ade8a5d1fae4d8c4302, публикация=0.30 с, скачивание=4.03 с
+Prometheus: 9/9 targets up

@@ -40,6 +40,10 @@ class GuardRepo:
         return {r[0] for r in rows}
 
     async def policy_reference(self):
+        _, objects, _, groups = await self.audit_reference()
+        return objects, groups
+
+    async def audit_reference(self, write_root=""):
         """Категории и матрица из одного согласованного снимка PostgreSQL."""
         async with await psycopg.AsyncConnection.connect(self.dsn) as conn:
             await conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
@@ -50,13 +54,30 @@ class GuardRepo:
             (version,) = row
             cur = await conn.execute("SELECT path, category FROM objects ORDER BY path")
             objects = await cur.fetchall()
+            placements = []
+            if write_root:
+                cur = await conn.execute("""
+                    SELECT path, category, state FROM placements
+                    WHERE materialized AND state IN ('unverified', 'verified')
+                      AND (path = %s OR starts_with(path, %s || '/')) ORDER BY path
+                """, (write_root, write_root))
+                placements = await cur.fetchall()
             cur = await conn.execute(
                 "SELECT category, group_name FROM access_matrix WHERE version = %s AND action = 'read'",
                 (version,))
             groups = {}
             for category, group in await cur.fetchall():
                 groups.setdefault(category, set()).add(group)
-        return objects, groups
+        return version, objects, placements, groups
+
+    async def update_placement(self, path, previous, state, version):
+        changed = await self._rows("""
+            UPDATE placements SET state = %s
+            WHERE path = %s AND state = %s AND materialized
+              AND %s = (SELECT version FROM matrix_versions WHERE active)
+            RETURNING path
+        """, (state, path, previous, version))
+        return bool(changed)
 
     async def verified_policies(self):
         rows = await self._rows(

@@ -1,0 +1,4 @@
+Tue Dec  1 08:36:04 PM UTC 2026
+WebHDFS HTTPS из административного контура, bytes=31, n=25, workers=1, p50_ms=43.27, p95_ms=63.66, RPS=16.51, elapsed_s=1.51
+WebHDFS HTTPS из административного контура, bytes=31, n=80, workers=4, p50_ms=56.81, p95_ms=470.94, RPS=42.36, elapsed_s=1.89
+direct test complete

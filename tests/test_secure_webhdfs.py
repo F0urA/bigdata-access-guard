@@ -5,7 +5,7 @@ import pytest
 from starlette.datastructures import QueryParams
 
 from access_service.app.checks import Denied, verify_token
-from access_service.app.secure_hdfs import SecureWebHDFS, open_parameters
+from access_service.app.secure_hdfs import SecureWebHDFS, open_parameters, upload_body
 from conftest import AUDIENCE, ISSUER, KEYS, run
 
 
@@ -80,3 +80,45 @@ def test_token_without_exp_is_denied():
     with pytest.raises(Denied) as denied:
         verify_token(token, KEYS, ISSUER, AUDIENCE)
     assert denied.value.status == 401
+
+
+def test_create_sends_body_only_to_authorized_datanode():
+    async def scenario():
+        parts = [b"a" * 65536, b"bc"]
+
+        async def payload():
+            for part in parts:
+                yield part
+
+        async def handler(request):
+            assert request.method == "PUT"
+            if request.url.host == "namenode.lab.test":
+                assert await request.aread() == b""
+                assert request.url.params["doas"] == "sidorova"
+                return httpx.Response(307, headers={
+                    "www-authenticate": "Negotiate reply",
+                    "set-cookie": "hadoop.auth=example",
+                    "location": DN + "/webhdfs/v1" + PATH +
+                    "?op=CREATE&delegation=synthetic&namenoderpcaddress=nn%3A8020"
+                    "&overwrite=false&createparent=false&permission=600",
+                })
+            assert request.url.host == "datanode.lab.test"
+            assert "authorization" not in request.headers and "cookie" not in request.headers
+            assert request.headers["content-length"] == "65538"
+            assert await request.aread() == b"".join(parts)
+            return httpx.Response(201)
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            await SecureWebHDFS(http, NN, [DN], Handshake()).create(PATH, "sidorova", payload(), 65538)
+    run(scenario())
+
+
+@pytest.mark.parametrize("size", [0, 3])
+def test_upload_requires_exact_length(size):
+    async def scenario():
+        async def source():
+            yield b"ab"
+        with pytest.raises(Denied) as denied:
+            _ = [part async for part in upload_body(source(), size)]
+        assert denied.value.status == 400
+    run(scenario())

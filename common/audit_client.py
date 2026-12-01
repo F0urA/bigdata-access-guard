@@ -1,5 +1,6 @@
 """Передача событий безопасности в сервис регистрации audit."""
 import logging
+import os
 
 import httpx
 
@@ -11,6 +12,8 @@ class AuditClient:
         self.http = http
         self.url = url.rstrip("/") + "/events"
         self.source = source
+        token = os.getenv("AUDIT_INGEST_TOKEN")
+        self.headers = {"Authorization": f"Bearer {token}"} if token else {}
 
     async def send(self, kind, result, *, subject=None, object=None,
                    action=None, reason=None, severity="info"):
@@ -24,7 +27,7 @@ class AuditClient:
                  "subject": subject, "object": object, "action": action,
                  "reason": reason, "severity": severity}
         try:
-            resp = await self.http.post(self.url, json=event, timeout=2.0)
+            resp = await self.http.post(self.url, json=event, headers=self.headers, timeout=2.0)
             resp.raise_for_status()
         except httpx.HTTPError as exc:
-            log.error("событие не зарегистрировано (%s): %s", exc, event)
+            log.error("событие не зарегистрировано (%s): %s", type(exc).__name__, event)

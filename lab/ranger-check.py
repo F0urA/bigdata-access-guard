@@ -11,10 +11,10 @@ PUBLIC = "/public/v2/api"
 SERVICE = "ubi148-hdfs"
 
 
-def call(path, authorization, body=None):
+def call(path, authorization, body=None, method=None):
     request = Request(URL + path, headers={"Authorization": authorization,
                                           "Content-Type": "application/json"},
-                      data=None if body is None else json.dumps(body).encode())
+                      data=None if body is None else json.dumps(body).encode(), method=method)
     with urlopen(request, timeout=10) as response:
         return response.status, json.load(response)
 
@@ -43,6 +43,56 @@ def permit_read_fixtures(auth):
                              "accesses": [{"type": action, "isAllowed": True} for action in actions]}],
         })
         print(f"Ranger Admin HTTP {status}, baseline={saved['name']}, version={saved['version']}")
+    for path, action in (("/data/marts/hr", "execute"), ("/data/marts/hr/private.txt", "read")):
+        status, saved = ensure_policy(auth, {
+            "service": SERVICE, "name": "ubi148-hr-fixture-" + action,
+            "isEnabled": True, "isAuditEnabled": True,
+            "resources": {"path": {"values": [path], "isRecursive": False, "isExcludes": False}},
+            "policyItems": [{"groups": ["pdn_operators"], "accesses": [{"type": action, "isAllowed": True}]}],
+        })
+        print(f"Ranger Admin HTTP {status}, baseline={saved['name']}, version={saved['version']}")
+
+
+def permit_placement(auth):
+    root = "/data/marts/sales/incoming"
+    paths = {"path": {"values": [root], "isRecursive": True, "isExcludes": False}}
+    items = [
+        {"groups": groups, "accesses": [{"type": action, "isAllowed": True} for action in actions]}
+        for groups, actions in (
+            (["analysts", "pdn_operators"], ("read", "execute")),
+            (["pdn_operators"], ("write", "execute")),
+        )
+    ]
+    policy = {
+        "service": SERVICE, "name": "ubi148-placement-read", "isEnabled": True,
+        "isAuditEnabled": True, "resources": paths, "policyItems": items,
+    }
+
+    def grants(record):
+        return {(
+            tuple(sorted(item.get("groups", []))),
+            tuple(sorted(entry["type"] for entry in item.get("accesses", []) if entry["isAllowed"])),
+        ) for item in record.get("policyItems", [])}
+
+    def checked(record):
+        if (record.get("resources") != paths or not record.get("isEnabled")
+                or record.get("denyPolicyItems")
+                or any(record.get(field) for field in ("policyPriority", "conditions", "zoneName",
+                       "validitySchedules", "denyExceptions", "allowExceptions", "isDenyAllElse"))
+                or any(any(item.get(field) for field in ("users", "roles", "conditions", "delegateAdmin"))
+                       for item in record["policyItems"])):
+            raise SystemExit("Конфликт политики области размещения")
+        return grants(record)
+
+    status, saved = ensure_policy(auth, policy)
+    desired = grants(policy)
+    existing = checked(saved)
+    if existing == grants({"policyItems": items[:1]}):
+        status, saved = call(PUBLIC + f"/policy/{saved['id']}", auth, {**saved, **policy}, method="PUT")
+        existing = checked(saved)
+    if existing != desired:
+        raise SystemExit("Не совпадают штатные разрешения области размещения")
+    print(f"Ranger Admin HTTP {status}, placement policy={saved['name']}, version={saved['version']}")
 
 
 def protect_probe(auth):
@@ -89,6 +139,9 @@ def main():
         return
     if sys.argv[1:] == ["--permit-read-fixtures"]:
         permit_read_fixtures(auth)
+        return
+    if sys.argv[1:] == ["--permit-placement"]:
+        permit_placement(auth)
         return
     if sys.argv[1:] != ["--provision"]:
         return

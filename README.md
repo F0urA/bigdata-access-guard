@@ -32,8 +32,9 @@ docker compose -f lab/compose.ranger.yaml exec -T ranger python3 /lab/ranger-che
 sh lab/up-usersync.sh
 docker compose -f lab/compose.ranger.yaml exec -T ranger python3 /lab/ranger-check.py --directory
 docker compose -f lab/compose.ranger.yaml exec -T ranger python3 /lab/ranger-check.py --permit-read-fixtures
+docker compose -f lab/compose.ranger.yaml exec -T ranger python3 /lab/ranger-check.py --permit-placement
 python3 lab/install_hdfs_plugin.py lab/state/ranger-artifacts/ranger-2.7.0-hdfs-plugin.tar.gz
-docker compose -f lab/compose.hdfs.yaml up -d namenode
+docker compose -f lab/compose.hdfs.yaml restart namenode
 ```
 
 Запускайте проверку REST после старта Ranger Admin, а проверку каталога после завершения первого цикла UserSync. `--provision` создаёт только лабораторный HDFS service `ubi148-hdfs`; при повторном пуске читает существующий объект. Все импорты идут из проверенных SHA-512 бинарных пакетов или закреплённого upstream-тега. Установка плагина проверяет контрольную сумму архива. Результат авторизации подтверждается по WebHDFS и журналу NameNode.
@@ -42,11 +43,19 @@ docker compose -f lab/compose.hdfs.yaml up -d namenode
 
 ## Kubernetes и мониторинг
 
-Для защищённого профиля скрипт готовит отдельные пространства `bigdata-real` и `monitoring-real`. Ему нужен предварительно настроенный Ranger reader с правом читать сервис и политики. Пароль передаётся по пути к файлу, а секреты включаются в локальный манифест с закрытыми правами. Скрипт подключает Docker-узел выбранного Minikube к внутреннему контуру, задаёт точные адреса в Calico NetworkPolicy и собирает четыре образа. Узел Minikube должен быть выделен под учебные нагрузки.
+Для защищённого профиля скрипт готовит пространства `bigdata-real` и `monitoring-real`. Узел Minikube с Calico должен быть выделен под учебные нагрузки. Скрипт подключает его к внутреннему контуру, ограничивает egress точными адресами и загружает четыре образа. Keycloak хранит realm в отдельной базе PostgreSQL. Скрипт применяет идемпотентные миграции к существующему тому и оставляет данные на месте.
+
+Для нового узла подходит следующая конфигурация Minikube. На уже работающем узле переходите к настройке Ranger reader.
 
 ```sh
+minikube start --driver=docker --container-runtime=containerd --cni=calico \
+  --kubernetes-version=v1.32.10 --cpus=6 --memory=8192
+```
+
+```sh
+python3 lab/provision-policy-reader.py
 export LAB_RANGER_READ_USER=policy-reader
-export LAB_RANGER_READ_PASSWORD_FILE=/путь/к/файлу/пароля
+export LAB_RANGER_READ_PASSWORD_FILE=lab/state/ranger/policy-reader-password
 sh deploy.sh
 ```
 
@@ -59,15 +68,25 @@ kubectl -n monitoring-real port-forward svc/prometheus 19090:9090
 kubectl -n monitoring-real port-forward svc/grafana 13000:3000
 ```
 
-Проверка шлюза выполняет штатный отказ без токена и чтение синтетического файла через Keycloak и WebHDFS.
+Для Python-проверок установите `requirements-dev.txt`. Выполняйте проверки последовательно на выделенном стенде. Проверка отказов удаляет один под, временно останавливает Ranger Admin и отзывает членство синтетического пользователя в тестовой версии эталона. В конце восстанавливается предыдущая утверждённая версия.
 
 ```sh
 python3 lab/check_gateway.py
+python3 lab/check_placement.py
+python3 lab/check_k8s_read.py
+python3 lab/check_k8s_failures.py
+python3 lab/check_k8s_failures.py --dependencies
 ```
 
 `sh lab/check-gateway-live.sh` выполняет отдельный интеграционный тест PEP в проекте `ubi148-gateway-check`. Для него нужны сгенерированный манифест `lab/state/pattern/k8s.yaml`, образы access-service и audit и собранный проверочный образ `webhdfs-check`. Проект использует собственные PostgreSQL и Redis. Скрипт проверяет штатный доступ, остановку и восстановление зависимостей и отзыв права из временной матрицы при остановленном лабораторном Ranger Admin. Порог снимка составляет 10 секунд.
 
-При переразвёртывании внутренних Docker-сервисов заново сформируйте манифесты, если поменялись адреса. Для остановки контейнеров используйте `docker compose -f lab/compose.ranger.yaml --profile usersync stop` и `docker compose -f lab/compose.hdfs.yaml stop`. Эти команды сохраняют данные.
+Запись разрешена в `/data/marts/sales/incoming`. Вызов `PUT ...?op=MKDIRS&category=anon` создаёт каталог, затем `PUT ...?op=CREATE` с точным `Content-Length` размещает файл до 512 МиБ. Категорию файла определяет родительский каталог. До проверки объект закрыт для `GET OPEN`. Для увеличения тестового файла укажите `LAB_UPLOAD_MIB=320` перед запуском `check_placement.py`.
+
+Для снимков откройте `http://127.0.0.1:13000/d/course-pattern` с учётной записью из лабораторного Secret. В Prometheus откройте `/targets` или выполните запрос `ALERTS{alertname="GuardRangerAdminUnavailable"}` на интервале опыта. Для работы с другого компьютера используйте локальный SSH-туннель до Debian. Примеры сняты с работающего стенда и находятся в `evidence/`.
+
+При изменении адресов внутренних Docker-сервисов выполните `sh deploy.sh` повторно. Для остановки контейнеров с сохранением данных используйте `docker compose -f lab/compose.ranger.yaml --profile usersync stop` и `docker compose -f lab/compose.hdfs.yaml stop`.
+
+`sh lab/check_k8s_restart.sh` использует те же переменные окружения, что и `deploy.sh`. Он останавливает рабочие контейнеры с сохранением данных, поднимает containerd и kubelet, восстанавливает имя API Minikube и пересчитывает адреса сервисов Docker. После проверки PVC и realm откройте локальные перенаправления заново и проверьте чтение через `check_gateway.py`.
 
 ## Регрессия и документация
 

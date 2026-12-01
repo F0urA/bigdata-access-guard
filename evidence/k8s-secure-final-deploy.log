@@ -1,0 +1,340 @@
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+Safe mode is OFF
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+Configured Capacity: 78658670592 (73.26 GB)
+Present Capacity: 54924795904 (51.15 GB)
+DFS Remaining: 54552735744 (50.81 GB)
+DFS Used: 372060160 (354.82 MB)
+DFS Used%: 0.68%
+Replicated Blocks:
+	Under replicated blocks: 0
+	Blocks with corrupt replicas: 0
+	Missing blocks: 0
+	Missing blocks (with replication factor 1): 0
+	Low redundancy blocks with highest priority to recover: 0
+	Pending deletion blocks: 0
+Erasure Coded Block Groups: 
+	Low redundancy block groups: 0
+	Block groups with corrupt internal blocks: 0
+	Missing block groups: 0
+	Low redundancy blocks with highest priority to recover: 0
+	Pending deletion blocks: 0
+
+-------------------------------------------------
+Live datanodes (1):
+
+Name: 172.30.148.5:9866 (ubi148hdfs-datanode-1.ubi148-backend)
+Hostname: datanode.lab.test
+Decommission Status : Normal
+Configured Capacity: 78658670592 (73.26 GB)
+DFS Used: 372060160 (354.82 MB)
+Non DFS Used: 19691405312 (18.34 GB)
+DFS Remaining: 54552735744 (50.81 GB)
+DFS Used%: 0.47%
+DFS Remaining%: 69.35%
+Configured Cache Capacity: 0 (0 B)
+Cache Used: 0 (0 B)
+Cache Remaining: 0 (0 B)
+Cache Used%: 100.00%
+Cache Remaining%: 0.00%
+Xceivers: 0
+Last contact: Tue Dec 01 20:29:52 UTC 2026
+Last Block Report: Tue Dec 01 20:21:46 UTC 2026
+Num of Blocks: 6
+
+
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+petrov : analysts
+sidorova : pdn_operators
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+Ranger Admin HTTP 200, serviceDef=hdfs
+Ranger Admin HTTP 200, baseline=ubi148-sales-traverse, version=1
+Ranger Admin HTTP 200, baseline=ubi148-sales-files, version=1
+Ranger Admin HTTP 200, baseline=ubi148-hr-fixture-execute, version=1
+Ranger Admin HTTP 200, baseline=ubi148-hr-fixture-read, version=1
+Ranger Admin HTTP 200, serviceDef=hdfs
+Ranger Admin HTTP 200, placement policy=ubi148-placement-read, version=2
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.10kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim
+#2 DONE 0.7s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 104B done
+#3 DONE 0.0s
+
+#4 [1/8] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 43.79kB done
+#5 DONE 0.0s
+
+#6 [4/8] RUN pip install --no-cache-dir -r requirements.txt
+#6 CACHED
+
+#7 [2/8] WORKDIR /app
+#7 CACHED
+
+#8 [3/8] COPY requirements.txt .
+#8 CACHED
+
+#9 [5/8] RUN if [ "1" = 1 ]; then       apt-get update && apt-get install -y --no-install-recommends libkrb5-dev libc6-dev gcc &&       pip install --no-cache-dir gssapi==1.10.1 &&       apt-get purge -y libkrb5-dev libc6-dev gcc && rm -rf /var/lib/apt/lists/*;     fi
+#9 CACHED
+
+#10 [6/8] COPY common/ common/
+#10 DONE 0.0s
+
+#11 [7/8] COPY access_service/ access_service/
+#11 DONE 0.0s
+
+#12 [8/8] RUN useradd --uid 10001 --no-create-home pattern
+#12 DONE 0.2s
+
+#13 exporting to image
+#13 exporting layers 0.0s done
+#13 writing image sha256:89d9e39b16dc22a4f662b596583ac01e21d505206b2baf8c82a22573b292eb3b done
+#13 naming to docker.io/pattern/access-service:ubi148-secure done
+#13 DONE 0.0s
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.10kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim
+#2 DONE 0.2s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 104B done
+#3 DONE 0.0s
+
+#4 [1/8] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 20.73kB done
+#5 DONE 0.0s
+
+#6 [2/8] WORKDIR /app
+#6 CACHED
+
+#7 [3/8] COPY requirements.txt .
+#7 CACHED
+
+#8 [4/8] RUN pip install --no-cache-dir -r requirements.txt
+#8 CACHED
+
+#9 [5/8] RUN if [ "0" = 1 ]; then       apt-get update && apt-get install -y --no-install-recommends libkrb5-dev libc6-dev gcc &&       pip install --no-cache-dir gssapi==1.10.1 &&       apt-get purge -y libkrb5-dev libc6-dev gcc && rm -rf /var/lib/apt/lists/*;     fi
+#9 CACHED
+
+#10 [6/8] COPY common/ common/
+#10 DONE 0.2s
+
+#11 [7/8] COPY policy_guard/ policy_guard/
+#11 DONE 0.0s
+
+#12 [8/8] RUN useradd --uid 10001 --no-create-home pattern
+#12 DONE 0.2s
+
+#13 exporting to image
+#13 exporting layers 0.0s done
+#13 writing image sha256:94ea9948e9bda19b11f31495e7804d03642d0eb4b6e5effcd9cca2211dcb0023 done
+#13 naming to docker.io/pattern/policy-guard:ubi148-secure done
+#13 DONE 0.0s
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.10kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim
+#2 DONE 0.2s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 104B done
+#3 DONE 0.0s
+
+#4 [1/8] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 9.33kB done
+#5 DONE 0.0s
+
+#6 [4/8] RUN pip install --no-cache-dir -r requirements.txt
+#6 CACHED
+
+#7 [2/8] WORKDIR /app
+#7 CACHED
+
+#8 [3/8] COPY requirements.txt .
+#8 CACHED
+
+#9 [5/8] RUN if [ "0" = 1 ]; then       apt-get update && apt-get install -y --no-install-recommends libkrb5-dev libc6-dev gcc &&       pip install --no-cache-dir gssapi==1.10.1 &&       apt-get purge -y libkrb5-dev libc6-dev gcc && rm -rf /var/lib/apt/lists/*;     fi
+#9 CACHED
+
+#10 [6/8] COPY common/ common/
+#10 DONE 0.1s
+
+#11 [7/8] COPY reconciler/ reconciler/
+#11 DONE 0.0s
+
+#12 [8/8] RUN useradd --uid 10001 --no-create-home pattern
+#12 DONE 0.2s
+
+#13 exporting to image
+#13 exporting layers 0.0s done
+#13 writing image sha256:391dcdd7ec29dba76db47eb017c4a3459a8e57ea2c1b9ea5947bd309df5d691c done
+#13 naming to docker.io/pattern/reconciler:ubi148-secure done
+#13 DONE 0.0s
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.10kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim
+#2 DONE 0.2s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 104B done
+#3 DONE 0.0s
+
+#4 [1/8] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 3.98kB done
+#5 DONE 0.0s
+
+#6 [2/8] WORKDIR /app
+#6 CACHED
+
+#7 [3/8] COPY requirements.txt .
+#7 CACHED
+
+#8 [4/8] RUN pip install --no-cache-dir -r requirements.txt
+#8 CACHED
+
+#9 [5/8] RUN if [ "0" = 1 ]; then       apt-get update && apt-get install -y --no-install-recommends libkrb5-dev libc6-dev gcc &&       pip install --no-cache-dir gssapi==1.10.1 &&       apt-get purge -y libkrb5-dev libc6-dev gcc && rm -rf /var/lib/apt/lists/*;     fi
+#9 CACHED
+
+#10 [6/8] COPY common/ common/
+#10 DONE 0.1s
+
+#11 [7/8] COPY audit/ audit/
+#11 DONE 0.0s
+
+#12 [8/8] RUN useradd --uid 10001 --no-create-home pattern
+#12 DONE 0.2s
+
+#13 exporting to image
+#13 exporting layers 0.0s done
+#13 writing image sha256:3d27753c7dc0a2a079a76b8d59e6f797857df6c248f317b697571b4aaa663e20 done
+#13 naming to docker.io/pattern/audit:ubi148-secure done
+#13 DONE 0.0s
+namespace/bigdata-real serverside-applied
+configmap/pattern-config serverside-applied
+configmap/postgres-init serverside-applied
+secret/pattern-secrets serverside-applied
+secret/keycloak-realm serverside-applied
+secret/hdfs-credentials serverside-applied
+persistentvolumeclaim/postgres-data serverside-applied
+deployment.apps/postgres serverside-applied
+service/postgres serverside-applied
+deployment.apps/redis serverside-applied
+service/redis serverside-applied
+deployment.apps/keycloak serverside-applied
+service/keycloak serverside-applied
+deployment.apps/access-service serverside-applied
+service/access-service serverside-applied
+deployment.apps/audit serverside-applied
+service/audit serverside-applied
+deployment.apps/policy-guard serverside-applied
+service/policy-guard serverside-applied
+deployment.apps/reconciler serverside-applied
+service/reconciler serverside-applied
+networkpolicy.networking.k8s.io/default-deny-ingress serverside-applied
+networkpolicy.networking.k8s.io/allow-subjects serverside-applied
+networkpolicy.networking.k8s.io/stores-from-services serverside-applied
+networkpolicy.networking.k8s.io/internal-services serverside-applied
+networkpolicy.networking.k8s.io/allow-prometheus serverside-applied
+networkpolicy.networking.k8s.io/egress-access-service serverside-applied
+networkpolicy.networking.k8s.io/egress-audit serverside-applied
+networkpolicy.networking.k8s.io/egress-policy-guard serverside-applied
+networkpolicy.networking.k8s.io/egress-reconciler serverside-applied
+networkpolicy.networking.k8s.io/egress-keycloak serverside-applied
+networkpolicy.networking.k8s.io/egress-postgres serverside-applied
+networkpolicy.networking.k8s.io/egress-redis serverside-applied
+networkpolicy.networking.k8s.io/keycloak-management-from-prometheus serverside-applied
+deployment "postgres" successfully rolled out
+BEGIN
+NOTICE:  relation "placements" already exists, skipping
+CREATE TABLE
+GRANT
+GRANT
+INSERT 0 0
+COMMIT
+INSERT 0 1
+REVOKE
+deployment "redis" successfully rolled out
+Waiting for deployment "keycloak" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "keycloak" rollout to finish: 1 old replicas are pending termination...
+deployment "keycloak" successfully rolled out
+deployment "audit" successfully rolled out
+deployment "policy-guard" successfully rolled out
+deployment "reconciler" successfully rolled out
+deployment "access-service" successfully rolled out
+namespace/monitoring-real serverside-applied
+serviceaccount/prometheus serverside-applied
+clusterrole.rbac.authorization.k8s.io/course-prometheus-real serverside-applied
+clusterrolebinding.rbac.authorization.k8s.io/course-prometheus-real serverside-applied
+configmap/prometheus-config serverside-applied
+deployment.apps/prometheus serverside-applied
+service/prometheus serverside-applied
+configmap/grafana-provisioning serverside-applied
+deployment.apps/grafana serverside-applied
+service/grafana serverside-applied
+serviceaccount/kube-state-metrics serverside-applied
+clusterrole.rbac.authorization.k8s.io/course-kube-state-metrics-real serverside-applied
+clusterrolebinding.rbac.authorization.k8s.io/course-kube-state-metrics-real serverside-applied
+deployment.apps/kube-state-metrics serverside-applied
+service/kube-state-metrics serverside-applied
+persistentvolumeclaim/prometheus-data serverside-applied
+secret/grafana-credentials serverside-applied
+configmap/grafana-dashboards serverside-applied
+Waiting for deployment "prometheus" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "prometheus" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "prometheus" rollout to finish: 0 out of 1 new replicas have been updated...
+Waiting for deployment "prometheus" rollout to finish: 0 of 1 updated replicas are available...
+deployment "prometheus" successfully rolled out
+Waiting for deployment "grafana" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "grafana" rollout to finish: 1 old replicas are pending termination...
+deployment "grafana" successfully rolled out
+deployment "kube-state-metrics" successfully rolled out
+secure deployment complete
