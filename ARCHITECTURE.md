@@ -2,7 +2,7 @@
 
 ## Контур на Debian
 
-Контур `ubi148hdfs` работает во внутренней сети Docker `ubi148-backend`. В нём запущены NameNode и DataNode Apache Hadoop 3.3.6, MIT Kerberos KDC и OpenLDAP. Контур `ubi148-ranger` содержит Ranger Admin 2.7.0, UserSync и отдельную PostgreSQL. NameNode загружает политики Ranger по Kerberos. Служебные порты Docker остаются внутри стенда. Приложения паттерна работают в Minikube с Calico. Исторические Deployment v009 остановлены масштабированием до нуля.
+Контур `ubi148hdfs` работает во внутренней сети Docker `ubi148-backend`. В нём запущены NameNode и DataNode Apache Hadoop 3.3.6, MIT Kerberos KDC и OpenLDAP. Контур `ubi148-ranger` содержит Ranger Admin 2.7.0, UserSync и отдельную PostgreSQL. NameNode загружает политики Ranger по Kerberos. Служебные порты Docker остаются внутри стенда. Приложения паттерна и мониторинг работают в Minikube с Calico.
 
 ```mermaid
 flowchart LR
@@ -30,6 +30,20 @@ flowchart LR
     LDAP -->|Импорт субъектов и групп| Sync[Ranger UserSync]
     Sync --> Ranger
     Ranger --> RDB[(PostgreSQL Ranger)]
+
+    subgraph Monitoring["monitoring-real"]
+        Prom[Prometheus]
+        Grafana[Grafana]
+        KSM[kube-state-metrics]
+        Grafana -->|PromQL| Prom
+        Prom -.->|состояние объектов| KSM
+    end
+    Prom -.->|/metrics| Check
+    Prom -.->|/metrics| Guard
+    Prom -.->|/metrics| Reconciler
+    Prom -.->|/metrics| Audit
+    Prom -.->|метрики Keycloak| KC
+    Prom -.->|CPU и память| CAdvisor[cAdvisor]
 ```
 
 Первичные данные синтетические. Hadoop получает из LDAP группы `analysts` для Петрова и `pdn_operators` для Сидоровой. В `core-site.xml` доверие к `gateway@LAB.TEST` ограничено этими группами и адресами проверочного контейнера и узла Minikube. У NameNode и DataNode собственные ключи Kerberos и сертификаты HTTPS. Доступ администратора к RPC используется для наполнения и диагностики.

@@ -3,7 +3,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: access-service
-  namespace: bigdata-security
+  namespace: bigdata-real
   labels: {app: access-service}
 spec:
   replicas: 3                       # реплики взаимозаменяемы
@@ -60,8 +60,8 @@ apiVersion: v1
 kind: Service
 metadata:
   name: access-service
-  namespace: bigdata-security
+  namespace: bigdata-real
 spec:
-  type: NodePort
+  type: ClusterIP
   selector: {app: access-service}
-  ports: [{port: 8000, targetPort: 8000, nodePort: 30080}]
+  ports: [{port: 8000, targetPort: 8000}]

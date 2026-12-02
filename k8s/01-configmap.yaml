@@ -3,20 +3,19 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: pattern-config
-  namespace: bigdata-security
+  namespace: bigdata-real
 data:
   SNAPSHOT_MAX_AGE: "300"     # предельный возраст снимка эталона, с
   SNAPSHOT_REFRESH: "30"      # период обновления снимка, с
   ATTRS_TTL: "60"             # время жизни атрибутов в Redis, с
   GUARD_POLL_PERIOD: "30"     # период опроса версии политик, с
-  RECONCILE_PERIOD: "600"     # период сверки, с (меньше 3600)
+  RECONCILE_PERIOD: "30"      # период сверки, с (меньше 3600)
   DB_HOST: postgres
   KEYCLOAK_URL: http://keycloak:8080
   KEYCLOAK_REALM: bigdata
-  TOKEN_ISSUER: http://keycloak:8080/realms/bigdata
+  TOKEN_ISSUER: http://127.0.0.1:18180/realms/bigdata
   TOKEN_AUDIENCE: access-service
-  RANGER_URL: http://emulator:8000
-  RANGER_SERVICE: hadoopdev
-  HDFS_URL: http://emulator:8000
+  RANGER_URL: http://ranger.lab.test:6080
+  RANGER_SERVICE: ubi148-hdfs
+  HDFS_URL: https://namenode.lab.test:9871
   AUDIT_URL: http://audit:8000
-  GUARD_URL: http://policy-guard:8000

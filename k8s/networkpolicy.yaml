@@ -1,12 +1,10 @@
-# Сетевые политики пространства имён: всё, что не разрешено явно,
-# запрещено. Субъект может обратиться только к access-service и
-# к Keycloak за токеном; прямой доступ к хранилищу (эмулятору HDFS)
-# закрыт — это условие применения паттерна (пункт 2.1.1).
+# Правила входящего трафика. Генератор защищённого профиля добавляет
+# правила исходящего трафика к точным адресам HDFS, Ranger и каталога.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: default-deny-ingress
-  namespace: bigdata-security
+  namespace: bigdata-real
 spec:
   podSelector: {}
   policyTypes: [Ingress]
@@ -15,7 +13,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-subjects
-  namespace: bigdata-security
+  namespace: bigdata-real
 spec:
   podSelector:
     matchExpressions:
@@ -26,25 +24,8 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: hdfs-only-from-pattern
-  namespace: bigdata-security
-spec:
-  podSelector:
-    matchLabels: {app: emulator}
-  ingress:
-    - from:
-        - podSelector:
-            matchExpressions:
-              - key: app
-                operator: In
-                values: [access-service, policy-guard, reconciler]
-      ports: [{port: 8000}]
----
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
   name: stores-from-services
-  namespace: bigdata-security
+  namespace: bigdata-real
 spec:
   podSelector:
     matchExpressions:
@@ -65,7 +46,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: internal-services
-  namespace: bigdata-security
+  namespace: bigdata-real
 spec:
   podSelector:
     matchExpressions:
@@ -84,7 +65,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-prometheus
-  namespace: bigdata-security
+  namespace: bigdata-real
 spec:
   podSelector:
     matchExpressions:
@@ -95,5 +76,5 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
-              kubernetes.io/metadata.name: monitoring
+              kubernetes.io/metadata.name: monitoring-real
       ports: [{port: 8000}]

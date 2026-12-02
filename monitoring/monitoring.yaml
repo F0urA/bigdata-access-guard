@@ -1,14 +1,14 @@
 apiVersion: v1
 kind: Namespace
-metadata: {name: monitoring}
+metadata: {name: monitoring-real}
 ---
 apiVersion: v1
 kind: ServiceAccount
-metadata: {name: prometheus, namespace: monitoring}
+metadata: {name: prometheus, namespace: monitoring-real}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
-metadata: {name: course-prometheus}
+metadata: {name: course-prometheus-real}
 rules:
 - apiGroups: ['']
   resources: [pods, nodes, nodes/proxy, services, endpoints]
@@ -16,14 +16,14 @@ rules:
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
-metadata: {name: course-prometheus}
-roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: course-prometheus}
+metadata: {name: course-prometheus-real}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: course-prometheus-real}
 subjects:
-- {kind: ServiceAccount, name: prometheus, namespace: monitoring}
+- {kind: ServiceAccount, name: prometheus, namespace: monitoring-real}
 ---
 apiVersion: v1
 kind: ConfigMap
-metadata: {name: prometheus-config, namespace: monitoring}
+metadata: {name: prometheus-config, namespace: monitoring-real}
 data:
   prometheus.yml: |
     global: {scrape_interval: 15s, evaluation_interval: 15s}
@@ -33,7 +33,7 @@ data:
     - job_name: pattern
       kubernetes_sd_configs:
       - role: pod
-        namespaces: {names: [bigdata-security]}
+        namespaces: {names: [bigdata-real]}
       relabel_configs:
       # только поды с аннотацией prometheus.io/scrape: "true"
       - source_labels:
@@ -148,25 +148,25 @@ data:
           summary: Снимок эталона устарел у реплики access-service
       - alert: AccessServiceDegraded
         expr: >-
-          (kube_deployment_status_replicas_available{namespace="bigdata-security",deployment="access-service"} > 0)
+          (kube_deployment_status_replicas_available{namespace="bigdata-real",deployment="access-service"} > 0)
           and on(namespace,deployment)
-          (kube_deployment_status_replicas_available{namespace="bigdata-security",deployment="access-service"}
-          < on(namespace,deployment) kube_deployment_spec_replicas{namespace="bigdata-security",deployment="access-service"})
+          (kube_deployment_status_replicas_available{namespace="bigdata-real",deployment="access-service"}
+          < on(namespace,deployment) kube_deployment_spec_replicas{namespace="bigdata-real",deployment="access-service"})
         for: 30s
         labels: {severity: warning}
         annotations:
           summary: У access-service доступны не все реплики
       - alert: AccessServiceNoReadyReplicas
         expr: >-
-          (kube_deployment_status_replicas_available{namespace="bigdata-security",deployment="access-service"} == 0)
+          (kube_deployment_status_replicas_available{namespace="bigdata-real",deployment="access-service"} == 0)
           and on(namespace,deployment)
-          (kube_deployment_spec_replicas{namespace="bigdata-security",deployment="access-service"} > 0)
+          (kube_deployment_spec_replicas{namespace="bigdata-real",deployment="access-service"} > 0)
         for: 30s
         labels: {severity: critical, scenario: C3}
         annotations:
           summary: Нет готовых реплик access-service
       - alert: AccessDeploymentMissingMetrics
-        expr: absent(kube_deployment_status_replicas_available{namespace="bigdata-security",deployment="access-service"})
+        expr: absent(kube_deployment_status_replicas_available{namespace="bigdata-real",deployment="access-service"})
         for: 1m
         labels: {severity: warning}
         annotations:
@@ -174,7 +174,7 @@ data:
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: {name: prometheus, namespace: monitoring}
+metadata: {name: prometheus, namespace: monitoring-real}
 spec:
   strategy: {type: Recreate}
   replicas: 1
@@ -200,15 +200,15 @@ spec:
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: prometheus, namespace: monitoring}
+metadata: {name: prometheus, namespace: monitoring-real}
 spec:
-  type: NodePort
+  type: ClusterIP
   selector: {app: prometheus}
-  ports: [{port: 9090, nodePort: 30090}]
+  ports: [{port: 9090}]
 ---
 apiVersion: v1
 kind: ConfigMap
-metadata: {name: grafana-provisioning, namespace: monitoring}
+metadata: {name: grafana-provisioning, namespace: monitoring-real}
 data:
   datasource.yaml: |
     apiVersion: 1
@@ -224,7 +224,7 @@ data:
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: {name: grafana, namespace: monitoring}
+metadata: {name: grafana, namespace: monitoring-real}
 spec:
   replicas: 1
   selector: {matchLabels: {app: grafana}}
@@ -254,19 +254,19 @@ spec:
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: grafana, namespace: monitoring}
+metadata: {name: grafana, namespace: monitoring-real}
 spec:
-  type: NodePort
+  type: ClusterIP
   selector: {app: grafana}
-  ports: [{port: 3000, nodePort: 30300}]
+  ports: [{port: 3000}]
 ---
 apiVersion: v1
 kind: ServiceAccount
-metadata: {name: kube-state-metrics, namespace: monitoring}
+metadata: {name: kube-state-metrics, namespace: monitoring-real}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
-metadata: {name: course-kube-state-metrics}
+metadata: {name: course-kube-state-metrics-real}
 rules:
 - apiGroups: ['']
   resources: [pods]
@@ -277,14 +277,14 @@ rules:
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
-metadata: {name: course-kube-state-metrics}
-roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: course-kube-state-metrics}
+metadata: {name: course-kube-state-metrics-real}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: course-kube-state-metrics-real}
 subjects:
-- {kind: ServiceAccount, name: kube-state-metrics, namespace: monitoring}
+- {kind: ServiceAccount, name: kube-state-metrics, namespace: monitoring-real}
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: {name: kube-state-metrics, namespace: monitoring}
+metadata: {name: kube-state-metrics, namespace: monitoring-real}
 spec:
   selector: {matchLabels: {app: kube-state-metrics}}
   template:
@@ -294,13 +294,13 @@ spec:
       containers:
       - name: kube-state-metrics
         image: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.15.0
-        args: ['--resources=pods,deployments', '--namespaces=bigdata-security']
+        args: ['--resources=pods,deployments', '--namespaces=bigdata-real']
         ports: [{containerPort: 8080}]
         resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {cpu: 250m, memory: 128Mi}}
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: kube-state-metrics, namespace: monitoring}
+metadata: {name: kube-state-metrics, namespace: monitoring-real}
 spec:
   selector: {app: kube-state-metrics}
   ports: [{port: 8080}]
@@ -308,7 +308,7 @@ spec:
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata: {name: prometheus-data, namespace: monitoring}
+metadata: {name: prometheus-data, namespace: monitoring-real}
 spec:
   accessModes: [ReadWriteOnce]
   resources:

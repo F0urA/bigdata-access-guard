@@ -20,7 +20,7 @@ from access_service.app.main import Context as AccessContext  # noqa: E402
 from access_service.app.snapshot import Reference, Snapshot  # noqa: E402
 from common.audit_client import AuditClient  # noqa: E402
 from common.ranger import RangerAdmin  # noqa: E402
-from emulator.app import main as emulator  # noqa: E402
+import emulator_app as emulator  # noqa: E402
 
 ISSUER = "http://keycloak:8080/realms/bigdata"
 AUDIENCE = "access-service"

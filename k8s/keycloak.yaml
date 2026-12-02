@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: keycloak
-  namespace: bigdata-security
+  namespace: bigdata-real
   labels: {app: keycloak}
 spec:
   replicas: 1
@@ -47,8 +47,8 @@ apiVersion: v1
 kind: Service
 metadata:
   name: keycloak
-  namespace: bigdata-security
+  namespace: bigdata-real
 spec:
-  type: NodePort
+  type: ClusterIP
   selector: {app: keycloak}
-  ports: [{port: 8080, targetPort: 8080, nodePort: 30180}]
+  ports: [{port: 8080, targetPort: 8080}]

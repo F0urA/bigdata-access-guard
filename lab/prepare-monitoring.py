@@ -19,20 +19,10 @@ def main():
     if not password_file.exists():
         password_file.write_text(secrets.token_hex(24), encoding="ascii")
     core = (MONITORING / "monitoring.yaml").read_text(encoding="utf-8")
-    documents = list(yaml.safe_load_all(core.replace("bigdata-security", "bigdata-real")))
+    documents = list(yaml.safe_load_all(core))
     for document in documents:
         kind = document["kind"]
         meta = document["metadata"]
-        if kind == "Namespace":
-            meta["name"] = NAMESPACE
-        if meta.get("namespace") == "monitoring":
-            meta["namespace"] = NAMESPACE
-        if kind in {"ClusterRole", "ClusterRoleBinding"}:
-            meta["name"] += "-real"
-        if kind == "ClusterRoleBinding":
-            document["roleRef"]["name"] += "-real"
-            for subject in document["subjects"]:
-                subject["namespace"] = NAMESPACE
         if kind == "ConfigMap" and meta["name"] == "prometheus-config":
             settings = yaml.safe_load(document["data"]["prometheus.yml"])
             settings["scrape_configs"].append({
@@ -46,17 +36,12 @@ def main():
                 ],
             })
             document["data"]["prometheus.yml"] = yaml.safe_dump(settings, sort_keys=False)
-        if kind == "Service" and document["spec"].get("type") == "NodePort":
-            document["spec"]["type"] = "ClusterIP"
-            for port in document["spec"]["ports"]:
-                port.pop("nodePort", None)
     documents.extend([
         {"apiVersion": "v1", "kind": "Secret", "metadata": {"name": "grafana-credentials", "namespace": NAMESPACE},
          "stringData": {"password": password_file.read_text(encoding="ascii")}},
         {"apiVersion": "v1", "kind": "ConfigMap", "metadata": {
             "name": "grafana-dashboards", "namespace": NAMESPACE},
-         "data": {"dashboard.json": (MONITORING / "dashboard.json").read_text(encoding="utf-8").replace(
-             "bigdata-security", "bigdata-real")}},
+         "data": {"dashboard.json": (MONITORING / "dashboard.json").read_text(encoding="utf-8")}},
     ])
     configs = {document["metadata"]["name"]: document["data"] for document in documents
                if document["kind"] == "ConfigMap"}

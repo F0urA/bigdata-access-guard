@@ -3,7 +3,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: reconciler
-  namespace: bigdata-security
+  namespace: bigdata-real
   labels: {app: reconciler}
 spec:
   replicas: 1
@@ -53,7 +53,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: reconciler
-  namespace: bigdata-security
+  namespace: bigdata-real
 spec:
   selector: {app: reconciler}
   ports: [{port: 8000, targetPort: 8000}]

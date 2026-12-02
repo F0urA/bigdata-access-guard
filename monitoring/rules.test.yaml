@@ -3,15 +3,15 @@ evaluation_interval: 15s
 tests:
   - interval: 15s
     input_series:
-      - series: 'kube_deployment_spec_replicas{namespace="bigdata-security",deployment="access-service"}'
+      - series: 'kube_deployment_spec_replicas{namespace="bigdata-real",deployment="access-service"}'
         values: '3+0x9'
-      - series: 'kube_deployment_status_replicas_available{namespace="bigdata-security",deployment="access-service"}'
+      - series: 'kube_deployment_status_replicas_available{namespace="bigdata-real",deployment="access-service"}'
         values: '3 3 2 2 2 0 0 0 3 3'
     alert_rule_test:
       - eval_time: 1m
         alertname: AccessServiceDegraded
         exp_alerts:
-          - exp_labels: {namespace: bigdata-security, deployment: access-service, severity: warning}
+          - exp_labels: {namespace: bigdata-real, deployment: access-service, severity: warning}
             exp_annotations: {summary: У access-service доступны не все реплики}
       - eval_time: 1m
         alertname: AccessServiceNoReadyReplicas
@@ -22,7 +22,7 @@ tests:
       - eval_time: 1m45s
         alertname: AccessServiceNoReadyReplicas
         exp_alerts:
-          - exp_labels: {namespace: bigdata-security, deployment: access-service, severity: critical, scenario: C3}
+          - exp_labels: {namespace: bigdata-real, deployment: access-service, severity: critical, scenario: C3}
             exp_annotations: {summary: Нет готовых реплик access-service}
       - eval_time: 2m
         alertname: AccessServiceNoReadyReplicas

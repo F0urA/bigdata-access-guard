@@ -170,12 +170,7 @@ def update_deployment(document, aliases):
 def namespaced_manifests(aliases):
     for filename in FILES:
         for document in yaml.safe_load_all((ROOT / "k8s" / (filename + ".yaml")).read_text(encoding="utf-8")):
-            if document["metadata"]["name"] == "hdfs-only-from-pattern":
-                continue
             document["metadata"]["namespace"] = NAMESPACE
-            if document["metadata"]["name"] == "allow-prometheus":
-                document["spec"]["ingress"][0]["from"][0]["namespaceSelector"]["matchLabels"][
-                    "kubernetes.io/metadata.name"] = "monitoring-real"
             if document["metadata"]["name"] == "allow-subjects":
                 document["spec"]["ingress"][0]["ports"] = [{"port": 8000}, {"port": 8080}]
             if document["metadata"]["name"] == "default-deny-ingress":
@@ -185,10 +180,6 @@ def namespaced_manifests(aliases):
                     "matchLabels": {"app": "keycloak"}}}], "ports": [{"port": 5432}]})
             if document["kind"] == "Deployment":
                 update_deployment(document, aliases)
-            if document["kind"] == "Service" and document["spec"].get("type") == "NodePort":
-                document["spec"]["type"] = "ClusterIP"
-                for port in document["spec"]["ports"]:
-                    port.pop("nodePort", None)
             yield document
 
 
@@ -233,8 +224,6 @@ def main():
                   KRB5_CONFIG="/run/hdfs/krb5.conf", RANGER_SERVICE="ubi148-hdfs",
                   RANGER_URL="http://ranger.lab.test:6080", RANGER_USER=os.environ["LAB_RANGER_READ_USER"],
                   RECONCILE_PERIOD="30")
-    for key in ("GUARD_URL", "HDFS_PROXY_USER"):
-        config.pop(key, None)
     credentials = {path.name: base64.b64encode(path.read_bytes()).decode() for path in (
         STATE / "gateway" / "gateway.keytab", STATE / "gateway" / "ca.crt", LAB / "krb5.conf")}
     postgres = {path.name: path.read_text(encoding="utf-8") for path in sorted((ROOT / "db").iterdir()) if path.is_file()}

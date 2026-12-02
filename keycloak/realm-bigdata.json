@@ -44,33 +44,6 @@
       "enabled": true,
       "serviceAccountClientId": "access-service",
       "clientRoles": {"realm-management": ["view-users"]}
-    },
-    {
-      "username": "petrov",
-      "enabled": true,
-      "email": "petrov@example.org",
-      "firstName": "Пётр",
-      "lastName": "Петров",
-      "groups": ["/analysts"],
-      "credentials": [{"type": "password", "value": "petrov-test", "temporary": false}]
-    },
-    {
-      "username": "sidorova",
-      "enabled": true,
-      "email": "sidorova@example.org",
-      "firstName": "Анна",
-      "lastName": "Сидорова",
-      "groups": ["/pdn_operators"],
-      "credentials": [{"type": "password", "value": "sidorova-test", "temporary": false}]
-    },
-    {
-      "username": "ivanov",
-      "enabled": false,
-      "email": "ivanov@example.org",
-      "firstName": "Иван",
-      "lastName": "Иванов",
-      "groups": [],
-      "credentials": [{"type": "password", "value": "ivanov-test", "temporary": false}]
     }
   ]
 }

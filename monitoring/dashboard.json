@@ -25,7 +25,7 @@
       },
       "targets": [
         {
-          "expr": "sum(kube_pod_status_ready{namespace=\"bigdata-security\",pod=~\"access-service-.*\",condition=\"true\"})",
+          "expr": "sum(kube_pod_status_ready{namespace=\"bigdata-real\",pod=~\"access-service-.*\",condition=\"true\"})",
           "refId": "A",
           "legendFormat": "__auto"
         }
@@ -290,7 +290,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"bigdata-security\",container!=\"\",container!=\"POD\"}[5m]))",
+          "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"bigdata-real\",container!=\"\",container!=\"POD\"}[5m]))",
           "refId": "A",
           "legendFormat": "__auto"
         }
@@ -318,7 +318,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"bigdata-security\",container!=\"\",container!=\"POD\"})",
+          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"bigdata-real\",container!=\"\",container!=\"POD\"})",
           "refId": "A",
           "legendFormat": "__auto"
         }

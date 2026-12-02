@@ -1,7 +1,7 @@
 """Эмулятор повторяет поведение Ranger Admin и WebHDFS."""
 from fastapi.testclient import TestClient
 
-from emulator.app import main as emulator
+import emulator_app as emulator
 
 AUTH = ("admin", "rangerpass")
 
