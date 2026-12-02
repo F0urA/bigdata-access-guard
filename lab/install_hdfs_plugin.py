@@ -27,6 +27,12 @@ def main():
         with tarfile.open(archive, "r:gz") as release:
             release.extractall(path=plugin, filter="data")
         shutil.copytree(unpacked / "lib", plugin / "lib")
+    library = plugin / "lib"
+    # NameNode uses UID 1000 on the read-only library mount.
+    library.chmod(0o755)
+    for path in library.rglob("*"):
+        if path.is_dir() and not path.is_symlink():
+            path.chmod(0o755)
     xml("ranger-hdfs-security.xml", {
         "ranger.plugin.hdfs.service.name": "ubi148-hdfs",
         "ranger.plugin.hdfs.policy.rest.url": "http://ranger.lab.test:6080",

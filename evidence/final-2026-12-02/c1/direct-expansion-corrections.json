@@ -1,0 +1,120 @@
+[
+  {
+    "id": 14,
+    "guid": "989e0c49-112d-4feb-8641-f498daed14dd",
+    "isEnabled": true,
+    "createdBy": "Policy Guard",
+    "updatedBy": "Policy Guard",
+    "createTime": 1796231725835,
+    "updateTime": 1796231725837,
+    "version": 1,
+    "service": "ubi148-hdfs",
+    "name": "ubi148-guard-deny-01e49665f1821f4d6b8febe8623f5c3d4ba14362be1dbb4b0f07d69f1c9ca80b",
+    "policyType": 0,
+    "policyPriority": 1,
+    "description": "УБИ.148 Policy Guard: ограничение чтения по эталону",
+    "resourceSignature": "fd159e473b42a2a24369c5ea80d243a96e52b518da0f36f5ba02dbd1b59898ca",
+    "isAuditEnabled": true,
+    "resources": {
+      "path": {
+        "values": [
+          "/data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn"
+        ],
+        "isExcludes": false,
+        "isRecursive": false
+      }
+    },
+    "denyPolicyItems": [
+      {
+        "accesses": [
+          {
+            "type": "read",
+            "isAllowed": true
+          }
+        ],
+        "groups": [
+          "public"
+        ],
+        "delegateAdmin": false
+      }
+    ],
+    "denyExceptions": [
+      {
+        "accesses": [
+          {
+            "type": "read",
+            "isAllowed": true
+          }
+        ],
+        "users": [
+          "hdfs"
+        ],
+        "groups": [
+          "pdn_operators"
+        ],
+        "delegateAdmin": false
+      }
+    ],
+    "serviceType": "hdfs",
+    "isDenyAllElse": false
+  },
+  {
+    "id": 15,
+    "guid": "53fe4dbe-e681-4478-b128-f6680af4f409",
+    "isEnabled": true,
+    "createdBy": "Policy Guard",
+    "updatedBy": "Policy Guard",
+    "createTime": 1796231786646,
+    "updateTime": 1796231786647,
+    "version": 1,
+    "service": "ubi148-hdfs",
+    "name": "ubi148-guard-deny-8f1d7b1b9c9765ca367bd6817ad6199cbe3b271f26482c1ff3af3768cbae773d",
+    "policyType": 0,
+    "policyPriority": 1,
+    "description": "УБИ.148 Policy Guard: ограничение чтения по эталону",
+    "resourceSignature": "806bc7758630d1fa7a10585f0f1a2573b67986f5ba32c5fb02159aefdfe57d51",
+    "isAuditEnabled": true,
+    "resources": {
+      "path": {
+        "values": [
+          "/data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn/fixture.txt"
+        ],
+        "isExcludes": false,
+        "isRecursive": false
+      }
+    },
+    "denyPolicyItems": [
+      {
+        "accesses": [
+          {
+            "type": "read",
+            "isAllowed": true
+          }
+        ],
+        "groups": [
+          "public"
+        ],
+        "delegateAdmin": false
+      }
+    ],
+    "denyExceptions": [
+      {
+        "accesses": [
+          {
+            "type": "read",
+            "isAllowed": true
+          }
+        ],
+        "users": [
+          "hdfs"
+        ],
+        "groups": [
+          "pdn_operators"
+        ],
+        "delegateAdmin": false
+      }
+    ],
+    "serviceType": "hdfs",
+    "isDenyAllElse": false
+  }
+]

@@ -1,0 +1,28 @@
+2026-12-02T20:22:08+03:00
+С2 subject=c2-75c3babb baseline=1
+No policy specified for c2-75c3babb@LAB.TEST; defaulting to no policy
+Keycloak token HTTP 200
+Исходное членство Hadoop = c2-75c3babb : analysts, elapsed_s=1.438
+Исходный HDFS test -r = 0, elapsed_s=2.329
+Исходный OPEN через шлюз = 200, elapsed_s=0.134
+Отзыв членства Hadoop = c2-75c3babb :, elapsed_s=31.548
+HDFS после удаления LDAP-членства = 1, elapsed_s=2.358
+Ошибочно восстановленное членство Hadoop = c2-75c3babb : analysts, elapsed_s=24.981
+HDFS test -r при избыточном членстве = 0, elapsed_s=2.236
+Шлюз после восстановления LDAP-членства = 403, elapsed_s=0.080
+Reconciler зарегистрировал восстановленное членство = True, elapsed_s=0.228
+Prometheus reconcile_discrepancies >= 1 = True, elapsed_s=0.009
+Обнаружение после восстановления elapsed_s=27.687
+Администратор удалил членство из LDAP = c2-75c3babb :, elapsed_s=32.337
+HDFS после исправления LDAP = 1, elapsed_s=2.178
+Шлюз после исправления LDAP = 403, elapsed_s=0.072
+Завершён очередной цикл UserSync = True, elapsed_s=4.319
+02 Dec 2026 17:24:04  INFO o.a.r.u.UserGroupSync [UnixUserSyncThread] - End: initial load of user/group from source==>sink
+Членство Hadoop после UserSync = c2-75c3babb :, elapsed_s=1.356
+HDFS test -r после синхронизации = 1, elapsed_s=2.205
+2026-12-02 17:22:36.146296+00|inactive_account|reported|c2-75c3babb|требуется проверка авторитетного каталога администратором
+2026-12-02 17:23:06.338866+00|inactive_account|reported|c2-75c3babb|требуется проверка авторитетного каталога администратором
+2026-12-02 17:23:06.35918+00|inactive_member|reported|c2-75c3babb|требуется проверка авторитетного каталога администратором
+2026-12-02 17:23:36.559304+00|inactive_account|reported|c2-75c3babb|требуется проверка авторитетного каталога администратором
+2026-12-02 17:24:06.738053+00|inactive_account|reported|c2-75c3babb|требуется проверка авторитетного каталога администратором
+PASS C2 (блокировка шлюзом и сверка, отзыв администратором)

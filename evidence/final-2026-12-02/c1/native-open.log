@@ -1,0 +1,5 @@
+2026-12-02T20:16:08+03:00
+/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt petrov
+HTTP 403
+/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt sidorova
+HTTP 200 bytes=38 sha256=2926b38dfa35efbd5f3c68ca0dbf0bd3b8e30dc67256636686f8ee1baaf5c2c1

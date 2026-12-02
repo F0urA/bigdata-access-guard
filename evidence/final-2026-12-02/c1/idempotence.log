@@ -1,0 +1,15 @@
+2026-12-02T20:29:21+03:00
+Ranger Admin GET 200, service revision 28
+11 1 /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn
+12 1 /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt
+14 1 /data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn
+15 1 /data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn/fixture.txt
+/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn|1
+/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt|1
+/data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn|1
+/data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn/fixture.txt|1
+Policy Guard SELECT/INSERT on evidence table = t|f
+PASS idempotence
+x_policy_uk_guid_service_zone|UNIQUE (guid, service, zone_id)
+x_policy_uk_name_service_zone|UNIQUE (name, service, zone_id)
+x_policy_uk_service_signature|UNIQUE (service, resource_signature)

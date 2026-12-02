@@ -1,0 +1,39 @@
+2026-12-02T20:53:40+03:00
+Fresh Debian cloud image verification
+34df5beb4e112480ee30c205083cc0890ca2b9f27471b15dcf183799c3c5a547ce0b5fa75fcf1447a353ba077a9da1fee2820ef147027a977c57ffc3f8fe7af0  debian-13-generic-amd64.qcow2
+Guest versions, images built from the repository and Kubernetes identities
+ubi148-independent
+13.8
+kvm
+5
+               total        used        free      shared  buff/cache   available
+Mem:            7947        3968         296          68        4048        3978
+Swap:              0           0           0
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda1        45G   16G   27G  38% /
+Docker version 26.1.5+dfsg1, build a72d7cd
+Docker Compose version 2.26.1-4
+minikube version: v1.39.0
+commit: 7a9f6a841470a207de8cf4bafcccee0969d8ba10
+NAME       STATUS   ROLES           AGE   VERSION
+minikube   Ready    control-plane   19m   v1.32.10
+NAME            STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+postgres-data   Bound    pvc-3a6f8a99-4a60-4147-8f3e-329fdf98982a   1Gi        RWO            standard       <unset>                 13m
+pattern/audit:ubi148-secure c02ae71f200c
+pattern/reconciler:ubi148-secure 1a400384dfc7
+pattern/policy-guard:ubi148-secure 1e287b1cebff
+pattern/access-service:ubi148-secure fe4777c05790
+Supplier transport manifest digests
+quay.io/calico/kube-controllers:v3.32.2 sha256:7870b67ebb13fabc3005252b44fe6e78b21635649bd3072b80afa1684b6565d0
+docker.io/library/postgres:16-alpine sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+docker.io/library/redis:7-alpine sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+docker.io/prom/prometheus:v3.5.0 sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996
+docker.io/grafana/grafana:11.6.3 sha256:6128afd8174f01e39a78341cb457588f723bbb9c3b25c4d43c4b775881767069
+registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.15.0 sha256:db384bf43222b066c378e77027a675d4cd9911107adba46c2922b3a55e10d6fb
+Additional digest-verified upstream images
+quay.io/calico/node:v3.32.2 sha256:99b03fe91e8bfbcb153ae65ef4b701b24ce541ffdd74ff314eb041096008f7fd
+quay.io/keycloak/keycloak:26.0.7 sha256:4388e2379b7e870a447adbe7b80bd61f5fbf04e925832b19669fda4957f05a81
+calico-node.oci.tar: OK
+keycloak.oci.tar: OK
+stores.oci.tar: OK
+upstream-services.oci.tar: OK

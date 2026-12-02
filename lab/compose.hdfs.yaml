@@ -70,6 +70,8 @@ services:
       kdc: {condition: service_healthy}
       ldap: {condition: service_healthy}
     mem_limit: 1400m
+    ulimits:
+      nofile: {soft: 65536, hard: 65536}
   datanode:
     image: ${LAB_HADOOP_IMAGE:-apache/hadoop:3.3.6@sha256:62a22627f35a1bbf29c721192c02fe311c93749cc43d51df01792b2ac40ff144}
     hostname: datanode.lab.test
@@ -91,6 +93,8 @@ services:
       namenode: {condition: service_started}
       kdc: {condition: service_healthy}
     mem_limit: 960m
+    ulimits:
+      nofile: {soft: 65536, hard: 65536}
   webhdfs-check:
     profiles: [acceptance]
     build:

@@ -82,9 +82,13 @@ async def place(ctx, request, path, login, subject, ref, op, category, size):
         parent = await registry.lookup(posixpath.dirname(path))
         if parent["kind"] != "directory" or parent["state"] != "verified":
             raise Denied(403, 4, "родительский каталог не зарегистрирован или не проверен")
-        if kind == "directory" and category != parent["category"]:
-            raise Denied(403, 4, "категория каталога должна совпадать с родительской")
-        category = parent["category"]
+        if kind == "directory":
+            can_restrict = (parent["category"], category) == ("anon", "pdn") and (
+                posixpath.dirname(path) != ctx.write_root)
+            if category != parent["category"] and not can_restrict:
+                raise Denied(403, 4, "категория каталога не может ослаблять защиту родителя")
+        else:
+            category = parent["category"]
         check_permission(ref, login, subject, parent, "place", category)
         if not await registry.reserve(path, kind, category, login):
             existing = await registry.lookup(path)

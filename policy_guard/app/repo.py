@@ -58,7 +58,7 @@ class GuardRepo:
             if write_root:
                 cur = await conn.execute("""
                     SELECT path, category, state FROM placements
-                    WHERE materialized AND state IN ('unverified', 'verified')
+                    WHERE materialized
                       AND (path = %s OR starts_with(path, %s || '/')) ORDER BY path
                 """, (write_root, write_root))
                 placements = await cur.fetchall()
@@ -78,6 +78,16 @@ class GuardRepo:
             RETURNING path
         """, (state, path, previous, version))
         return bool(changed)
+
+    async def hdfs_confirmed(self, path, matrix, revision, prior_correction=None):
+        policy_id = prior_correction["id"] if prior_correction else None
+        policy_version = prior_correction["version"] if prior_correction else None
+        return bool(await self._rows("""
+            SELECT 1 FROM guard_hdfs_confirmations
+            WHERE path = %s AND ((matrix_version = %s AND ranger_revision = %s)
+                                 OR (policy_id = %s AND policy_version = %s))
+            LIMIT 1
+        """, (path, matrix, revision, policy_id, policy_version)))
 
     async def verified_policies(self):
         rows = await self._rows(

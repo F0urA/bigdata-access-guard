@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 
 profile=${MINIKUBE_PROFILE:-minikube}
 py=${PYTHON_BIN:-python3}
+rollout_timeout=${LAB_ROLLOUT_TIMEOUT:-6m}
 if [ -n "${COMPOSE_CLI:-}" ]; then
     compose() { "$COMPOSE_CLI" -f lab/compose.hdfs.yaml "$@"; }
 else
@@ -42,7 +43,7 @@ if [ "$before" != "$(sha256sum "$core" "$hdfs")" ]; then
 fi
 manifest=$("$py" lab/prepare-pattern.py)
 kubectl --context "$profile" apply --server-side -f "$manifest"
-kubectl --context "$profile" -n bigdata-real rollout status deployment/postgres --timeout=6m
+kubectl --context "$profile" -n bigdata-real rollout status deployment/postgres --timeout="$rollout_timeout"
 kubectl --context "$profile" -n bigdata-real exec -i deploy/postgres -- \
     psql -X -v ON_ERROR_STOP=1 -U pattern_admin -d pattern < db/05-placements.sql
 kubectl --context "$profile" -n bigdata-real exec -i deploy/postgres -- \
@@ -50,11 +51,11 @@ kubectl --context "$profile" -n bigdata-real exec -i deploy/postgres -- \
 kubectl --context "$profile" -n bigdata-real exec deploy/postgres -- \
     sh /docker-entrypoint-initdb.d/06-keycloak.sh
 for service in redis keycloak audit policy-guard reconciler access-service; do
-    kubectl --context "$profile" -n bigdata-real rollout status "deployment/$service" --timeout=6m
+    kubectl --context "$profile" -n bigdata-real rollout status "deployment/$service" --timeout="$rollout_timeout"
 done
 
 monitoring=$("$py" lab/prepare-monitoring.py)
 kubectl --context "$profile" apply --server-side -f "$monitoring"
 for service in prometheus grafana kube-state-metrics; do
-    kubectl --context "$profile" -n monitoring-real rollout status "deployment/$service" --timeout=6m
+    kubectl --context "$profile" -n monitoring-real rollout status "deployment/$service" --timeout="$rollout_timeout"
 done

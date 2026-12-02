@@ -1,6 +1,7 @@
 """Проверяет штатное чтение синтетического файла через реальный WebHDFS."""
 import asyncio
 import hashlib
+import json
 import resource
 import ssl
 import statistics
@@ -10,13 +11,63 @@ import time
 import httpx
 
 from access_service.app.checks import Denied
-from access_service.app.secure_hdfs import SecureWebHDFS, Spnego
+from access_service.app.secure_hdfs import SecureWebHDFS, Spnego, close_response, valid_path
+
+
+async def check_access(hdfs, path, login):
+    """Запрашивает решение NameNode о чтении без передачи данных."""
+    valid_path(path)
+    if login not in {"petrov", "sidorova"}:
+        raise SystemExit("Ожидается лабораторная учётная запись")
+    response = await hdfs.namenode_request(
+        "GET", "/webhdfs/v1" + path, {"op": "CHECKACCESS", "fsaction": "r--"}, login)
+    try:
+        if response.status_code == 200:
+            print("HTTP 200")
+        elif response.status_code == 403:
+            error = json.loads(await response.aread())["RemoteException"]
+            if error["exception"] not in {"AccessControlException", "RangerAccessControlException"}:
+                raise SystemExit("HTTP 403 вне проверки полномочий HDFS")
+            message = error["message"].splitlines()[0]
+            if f"user={login}, access=READ" not in message or f'inode="{path}"' not in message:
+                raise SystemExit("HTTP 403 получен при проверке другого ресурса или действия")
+            print(f"HTTP 403 {error['exception']}")
+        else:
+            raise SystemExit(f"CHECKACCESS завершился с HTTP {response.status_code}")
+    finally:
+        await close_response(response)
+
+
+async def check_fixture_open(hdfs, path, login):
+    valid_path(path)
+    if (not path.startswith("/data/marts/sales/incoming/guard-c1-")
+            or not path.endswith("/pdn/fixture.txt") or login not in {"petrov", "sidorova"}):
+        raise SystemExit("OPEN предназначен для синтетического файла С1")
+    try:
+        response = await hdfs.open(path, {"op": "OPEN"}, login)
+    except Denied as exc:
+        if login != "petrov" or exc.status != 403:
+            raise
+        print("HTTP 403")
+        return
+    try:
+        if login != "sidorova":
+            raise SystemExit("После исправления OPEN для аналитика должен вернуть HTTP 403")
+        body = b"".join([part async for part in response.body_iterator])
+        if body != b"ubi148 synthetic Policy Guard fixture\n":
+            raise SystemExit("Содержимое контрольного файла HDFS расходится")
+        print(f"HTTP 200 bytes={len(body)} sha256={hashlib.sha256(body).hexdigest()}")
+    finally:
+        await response.background()
 
 
 async def main():
     argument = sys.argv[1:]
-    if argument not in ([], ["--large"], ["--policy-before"], ["--policy-denied"], ["--benchmark"]):
-        raise SystemExit("Допустимы --large, --policy-before, --policy-denied и --benchmark")
+    probes = {"--check-access": check_access, "--check-open": check_fixture_open}
+    probe = len(argument) == 3 and argument[0] in probes
+    if not probe and argument not in ([], ["--large"], ["--policy-before"], ["--policy-denied"], ["--benchmark"]):
+        raise SystemExit("Допустимы --large, --policy-before, --policy-denied, --benchmark, "
+                         "--check-access PATH USER, --check-open PATH USER")
     large = argument == ["--large"]
     expects_deny = argument == ["--policy-denied"]
     file = "large.bin" if large else "policy-check.txt" if argument and argument != ["--benchmark"] else "report.txt"
@@ -26,6 +77,9 @@ async def main():
     async with httpx.AsyncClient(verify=context, trust_env=False, timeout=15) as http:
         hdfs = SecureWebHDFS(http, "https://namenode.lab.test:9871",
                              ["https://datanode.lab.test:9865"], auth)
+        if probe:
+            await probes[argument[0]](hdfs, *argument[1:])
+            return
         if argument == ["--benchmark"]:
             async def measure():
                 start = time.perf_counter()

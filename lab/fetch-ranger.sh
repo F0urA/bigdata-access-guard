@@ -7,9 +7,13 @@ mkdir -p "$root"
 cd "$root"
 
 base=https://archive.apache.org/dist/ranger/2.7.0
-for path in services/admin/ranger-2.7.0-admin.tar.gz \
-            services/usersync/ranger-2.7.0-usersync.tar.gz \
-            plugins/hdfs/ranger-2.7.0-hdfs-plugin.tar.gz; do
+case "${1:-}" in
+    '') set -- services/admin/ranger-2.7.0-admin.tar.gz ;;
+    --runtime) set -- ;;
+    *) printf 'Использование: %s [--runtime]\n' "$0" >&2; exit 2 ;;
+esac
+set -- "$@" services/usersync/ranger-2.7.0-usersync.tar.gz plugins/hdfs/ranger-2.7.0-hdfs-plugin.tar.gz
+for path do
     name=${path##*/}
     if [ ! -f "$name" ]; then
         curl --fail --silent --show-error --location --retry 2 -o "$name.part" "$base/$path"

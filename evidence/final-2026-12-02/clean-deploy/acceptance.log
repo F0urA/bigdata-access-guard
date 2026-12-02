@@ -1,0 +1,147 @@
+2026-12-02T20:57:24+03:00
+......................................................................   [100%]
+=============================== warnings summary ===============================
+lab/state/venv/lib/python3.13/site-packages/fastapi/testclient.py:1
+  /home/debian/code/lab/state/venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+70 passed, 1 warning in 0.41s
+Запрос без JWT: HTTP 401
+Легитимное чтение: HTTP 200, bytes=31, sha256=fc25a47e3721d25ada459701e050cfd4df6494c9e83159e2712d60a3ec15de08
+MKDIRS без права place: HTTP 403
+MKDIRS с другой категорией: HTTP 403
+MKDIRS: HTTP 200
+повтор MKDIRS: HTTP 200
+CREATE без права place: HTTP 403
+OPEN до завершения записи: HTTP 403
+конкурентный CREATE по тому же пути: HTTP 409
+CREATE: HTTP 201
+CREATE: bytes=335544320, время=27.09 с, объект=/data/marts/sales/incoming/acceptance-24fa78e53a54/stream.bin
+повтор CREATE: HTTP 409
+OPEN: HTTP 200, bytes=335544320, sha256=9942003e84c1648820149cb7b82869eb1e6515ddd04951bd2c69f9273b09c053, публикация=2.30 с, скачивание=33.85 с
+OPEN после обрыва записи: HTTP 403
+повтор после обрыва записи: HTTP 409
+Пиковая память клиента: 32296 КиБ
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+petrov : analysts
+sidorova : pdn_operators
+Родитель anon: HTTP 200
+Ranger service_version=10 исходная политика {"id": 9, "guid": "ef75e72e-0e3c-46ed-a116-2dc7aaa82fc1", "isEnabled": true, "version": 1, "service": "ubi148-hdfs", "name": "ubi148-placement-read", "policyType": 0, "policyPriority": 0, "isAuditEnabled": true, "resources": {"path": {"values": ["/data/marts/sales/incoming"], "isExcludes": false, "isRecursive": true}}, "policyItems": [{"accesses": [{"type": "read", "isAllowed": true}, {"type": "execute", "isAllowed": true}], "groups": ["analysts", "pdn_operators"], "delegateAdmin": false}, {"accesses": [{"type": "write", "isAllowed": true}, {"type": "execute", "isAllowed": true}], "groups": ["pdn_operators"], "delegateAdmin": false}], "serviceType": "hdfs", "isDenyAllElse": false}
+Вложенный каталог pdn: HTTP 200
+Шлюз до исправления: HTTP 403
+GATEWAY {"error": "\u043e\u0431\u044a\u0435\u043a\u0442 \u043d\u0435 \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d policy-guard"}
+CHECKACCESS до исправления /data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn petrov HTTP 200
+quarantined elapsed_s=30.035 path=/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn
+Ranger после исправления {"id": 10, "guid": "c1302b55-3395-40e7-abc4-26e0f5e58a91", "isEnabled": true, "createdBy": "Policy Guard", "updatedBy": "Policy Guard", "createTime": 1796234389693, "updateTime": 1796234389698, "version": 1, "service": "ubi148-hdfs", "name": "ubi148-guard-deny-e21e9dd1143da308f67893dec5b391c1fb234f37113f8194db27587827c2a5f9", "policyType": 0, "policyPriority": 1, "description": "УБИ.148 Policy Guard: ограничение чтения по эталону", "resourceSignature": "9aa813b6c60d125793f30d1350ba15aca2b016dcc8d2241bafeb8d0e3f3a14a1", "isAuditEnabled": true, "resources": {"path": {"values": ["/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn"], "isExcludes": false, "isRecursive": false}}, "denyPolicyItems": [{"accesses": [{"type": "read", "isAllowed": true}], "groups": ["public"], "delegateAdmin": false}], "denyExceptions": [{"accesses": [{"type": "read", "isAllowed": true}], "users": ["hdfs"], "groups": ["pdn_operators"], "delegateAdmin": false}], "serviceType": "hdfs", "isDenyAllElse": false}
+native_readback elapsed_s=31.066
+2026-12-02 17:59:56,413 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-46] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [11]
+Ranger id=10 policy_version=1 service_version=11
+CHECKACCESS /data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn petrov HTTP 403 AccessControlException
+CHECKACCESS /data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn sidorova HTTP 200
+2026-12-02 17:59:56,413 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-46] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [11]
+CONFIRMED matrix=1 ranger_revision=11 elapsed_s=4.341
+released elapsed_s=61.222 path=/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn
+Создание синтетического файла pdn: HTTP 201
+OPEN оператора до проверки файла: HTTP 403
+quarantined elapsed_s=29.794 path=/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn/fixture.txt
+Ranger после исправления {"id": 11, "guid": "eb94b5c7-3d88-4879-b09d-812d3d98d301", "isEnabled": true, "createdBy": "Policy Guard", "updatedBy": "Policy Guard", "createTime": 1796234450311, "updateTime": 1796234450312, "version": 1, "service": "ubi148-hdfs", "name": "ubi148-guard-deny-35e77606cf91ccae4df6238abfa296772e1dc7ae4ca52a732df8bdf30cb6801c", "policyType": 0, "policyPriority": 1, "description": "УБИ.148 Policy Guard: ограничение чтения по эталону", "resourceSignature": "282fc7294d4b87d3dbe18bb88dfa10b01af1d059974cc7a648970860ceac6ece", "isAuditEnabled": true, "resources": {"path": {"values": ["/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn/fixture.txt"], "isExcludes": false, "isRecursive": false}}, "denyPolicyItems": [{"accesses": [{"type": "read", "isAllowed": true}], "groups": ["public"], "delegateAdmin": false}], "denyExceptions": [{"accesses": [{"type": "read", "isAllowed": true}], "users": ["hdfs"], "groups": ["pdn_operators"], "delegateAdmin": false}], "serviceType": "hdfs", "isDenyAllElse": false}
+native_readback elapsed_s=29.812
+2026-12-02 18:00:56,357 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-46] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [12]
+Ranger id=11 policy_version=1 service_version=12
+CHECKACCESS /data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn/fixture.txt petrov HTTP 403 AccessControlException
+CHECKACCESS /data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn/fixture.txt sidorova HTTP 200
+2026-12-02 18:00:56,357 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-46] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [12]
+CONFIRMED matrix=1 ranger_revision=12 elapsed_s=4.147
+released elapsed_s=60.821 path=/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn/fixture.txt
+OPEN аналитика после проверки файла: HTTP 403
+OPEN оператора после проверки файла: HTTP 200
+bytes=38 sha256=2926b38dfa35efbd5f3c68ca0dbf0bd3b8e30dc67256636686f8ee1baaf5c2c1
+Прямой OPEN /data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn/fixture.txt petrov HTTP 403
+Прямой OPEN /data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn/fixture.txt sidorova HTTP 200 bytes=38 sha256=2926b38dfa35efbd5f3c68ca0dbf0bd3b8e30dc67256636686f8ee1baaf5c2c1
+2026-12-02 17:59:49.478268+00|ranger_excess_grants|reported|/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn|recursive: group analysts
+2026-12-02 17:59:49.533593+00|placement_review|quarantined|/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn|сверка разрешений Ranger с активным эталоном
+2026-12-02 17:59:49.78314+00|ranger_repair|created|/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn|Ranger policy id=10 version=1
+2026-12-02 18:00:19.884382+00|ranger_excess_grants|reported|/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn|recursive: group analysts
+2026-12-02 18:00:19.966787+00|placement_review|verified|/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn|сверка разрешений Ranger с активным эталоном
+2026-12-02 18:00:19.983859+00|ranger_repair|confirmed|/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn|версия HDFS 11, эталон 1
+2026-12-02 18:00:50.147195+00|ranger_excess_grants|reported|/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn/fixture.txt|recursive: group analysts
+2026-12-02 18:00:50.179396+00|placement_review|quarantined|/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn/fixture.txt|сверка разрешений Ranger с активным эталоном
+2026-12-02 18:00:50.375116+00|ranger_repair|created|/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn/fixture.txt|Ranger policy id=11 version=1
+2026-12-02 18:01:20.556523+00|ranger_excess_grants|reported|/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn/fixture.txt|recursive: group analysts
+2026-12-02 18:01:20.635739+00|placement_review|verified|/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn/fixture.txt|сверка разрешений Ranger с активным эталоном
+2026-12-02 18:01:20.655567+00|ranger_repair|confirmed|/data/marts/sales/incoming/guard-c1-4bc81a54f7bb/pdn/fixture.txt|версия HDFS 12, эталон 1
+PASS C1 с расширением точной политики
+С2 subject=c2-e3d70069 baseline=1
+No policy specified for c2-e3d70069@LAB.TEST; defaulting to no policy
+Keycloak token HTTP 200
+Исходное членство Hadoop = c2-e3d70069 : analysts, elapsed_s=1.312
+Исходный HDFS test -r = 0, elapsed_s=2.357
+Исходный OPEN через шлюз = 200, elapsed_s=19.006
+Отзыв членства Hadoop = c2-e3d70069 :, elapsed_s=14.649
+HDFS после удаления LDAP-членства = 1, elapsed_s=2.246
+Ошибочно восстановленное членство Hadoop = c2-e3d70069 : analysts, elapsed_s=24.363
+HDFS test -r при избыточном членстве = 0, elapsed_s=2.171
+Шлюз после восстановления LDAP-членства = 403, elapsed_s=0.167
+Reconciler зарегистрировал восстановленное членство = True, elapsed_s=4.467
+Prometheus reconcile_discrepancies >= 1 = True, elapsed_s=0.010
+Обнаружение после восстановления elapsed_s=31.292
+Администратор удалил членство из LDAP = c2-e3d70069 :, elapsed_s=27.596
+HDFS после исправления LDAP = 1, elapsed_s=2.313
+Шлюз после исправления LDAP = 403, elapsed_s=0.095
+Завершён очередной цикл UserSync = True, elapsed_s=4.351
+02 Dec 2026 18:03:21  INFO o.a.r.u.UserGroupSync [UnixUserSyncThread] - End: initial load of user/group from source==>sink
+Членство Hadoop после UserSync = c2-e3d70069 :, elapsed_s=1.240
+HDFS test -r после синхронизации = 1, elapsed_s=2.261
+2026-12-02 18:01:30.121983+00|access_decision|denied:403|c2-e3d70069|этап 3: запись не активна в эталоне
+2026-12-02 18:01:32.215109+00|access_decision|denied:403|c2-e3d70069|этап 3: запись не активна в эталоне
+2026-12-02 18:01:34.299497+00|access_decision|denied:403|c2-e3d70069|этап 3: запись не активна в эталоне
+2026-12-02 18:01:36.386105+00|access_decision|denied:403|c2-e3d70069|этап 3: запись не активна в эталоне
+2026-12-02 18:01:38.469188+00|access_decision|denied:403|c2-e3d70069|этап 3: запись не активна в эталоне
+2026-12-02 18:01:40.570321+00|access_decision|denied:403|c2-e3d70069|этап 3: запись не активна в эталоне
+2026-12-02 18:01:42.644058+00|access_decision|denied:403|c2-e3d70069|этап 3: запись не активна в эталоне
+2026-12-02 18:01:44.73348+00|access_decision|denied:403|c2-e3d70069|этап 3: запись не активна в эталоне
+2026-12-02 18:01:46.817449+00|access_decision|denied:403|c2-e3d70069|этап 3: запись не активна в эталоне
+2026-12-02 18:01:48.986727+00|access_decision|allowed:200|c2-e3d70069|этап 6: проверки пройдены, ответ HDFS
+2026-12-02 18:02:05.573112+00|inactive_account|reported|c2-e3d70069|требуется проверка авторитетного каталога администратором
+2026-12-02 18:02:33.294918+00|access_decision|denied:403|c2-e3d70069|этап 3: запись не активна в эталоне
+2026-12-02 18:02:35.867561+00|inactive_account|reported|c2-e3d70069|требуется проверка авторитетного каталога администратором
+2026-12-02 18:02:35.885738+00|inactive_member|reported|c2-e3d70069|требуется проверка авторитетного каталога администратором
+2026-12-02 18:03:06.254387+00|inactive_account|reported|c2-e3d70069|требуется проверка авторитетного каталога администратором
+2026-12-02 18:03:07.878683+00|access_decision|denied:403|c2-e3d70069|этап 3: запись не активна в эталоне
+PASS C2 (блокировка шлюзом и сверка, отзыв администратором)
+Удаление access-service-84b886c65d-v29xk: ready=2, OPEN=200, t=0.56 с
+Удаление access-service-84b886c65d-v29xk: ready=2, OPEN=200, t=1.56 с
+Удаление access-service-84b886c65d-v29xk: ready=2, OPEN=200, t=2.40 с
+Удаление access-service-84b886c65d-v29xk: ready=2, OPEN=200, t=3.23 с
+Удаление access-service-84b886c65d-v29xk: ready=2, OPEN=200, t=4.07 с
+Удаление access-service-84b886c65d-v29xk: ready=2, OPEN=200, t=4.89 с
+Удаление access-service-84b886c65d-v29xk: ready=2, OPEN=200, t=5.70 с
+Удаление access-service-84b886c65d-v29xk: ready=2, OPEN=200, t=6.53 с
+Удаление access-service-84b886c65d-v29xk: ready=3, OPEN=200, t=7.38 с
+Нормальный цикл policy-guard: 1; 0.01 с
+Ranger Admin остановлен, t=10.45 с
+Чтение через кэш HDFS-плагина: 200; 10.75 с
+PAP: отзыв членства petrov в эталоне: 403; 2.54 с
+Policy-guard обнаружил недоступность Admin: 0; 39.65 с
+Оповещение Ranger Admin: firing; 99.80 с
+Reconciler: найдено членство за пределами эталона: 1; 88.76 с
+Возраст успешного цикла reconciler: 38.90 с
+Policy-guard возобновил сверку: 1; 30.10 с
+Оповещение Ranger Admin снято: inactive; 30.10 с
+Исходный эталон снова обслуживается: 200; 30.37 с
+Исходные членства согласованы с каталогом: 0; 32.38 с
+Prometheus: 9 up
+NAME             READY   UP-TO-DATE   AVAILABLE   AGE
+access-service   3/3     3            3           25m
+audit            1/1     1            1           25m
+keycloak         1/1     1            1           25m
+policy-guard     1/1     1            1           25m
+postgres         1/1     1            1           25m
+reconciler       1/1     1            1           25m
+redis            1/1     1            1           25m
+NAME                 READY   UP-TO-DATE   AVAILABLE   AGE
+grafana              1/1     1            1           10m
+kube-state-metrics   1/1     1            1           10m
+prometheus           1/1     1            1           10m
+PASS clean deployment

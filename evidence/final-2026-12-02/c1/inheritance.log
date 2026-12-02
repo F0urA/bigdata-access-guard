@@ -1,0 +1,50 @@
+2026-12-02T20:06:57+03:00
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+petrov : analysts
+sidorova : pdn_operators
+Родитель anon: HTTP 200
+Ranger service_version=20 исходная политика {"id": 8, "guid": "4600633c-7b44-4501-ae55-1268dd5f292b", "isEnabled": true, "version": 2, "service": "ubi148-hdfs", "name": "ubi148-placement-read", "policyType": 0, "policyPriority": 0, "isAuditEnabled": true, "resources": {"path": {"values": ["/data/marts/sales/incoming"], "isExcludes": false, "isRecursive": true}}, "policyItems": [{"accesses": [{"type": "read", "isAllowed": true}, {"type": "execute", "isAllowed": true}], "groups": ["analysts", "pdn_operators"], "delegateAdmin": false}, {"accesses": [{"type": "write", "isAllowed": true}, {"type": "execute", "isAllowed": true}], "groups": ["pdn_operators"], "delegateAdmin": false}], "serviceType": "hdfs", "isDenyAllElse": false}
+Вложенный каталог pdn: HTTP 200
+Шлюз до исправления: HTTP 403
+GATEWAY {"error": "\u043e\u0431\u044a\u0435\u043a\u0442 \u043d\u0435 \u043f\u0440\u043e\u0432\u0435\u0440\u0435\u043d policy-guard"}
+CHECKACCESS до исправления /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn petrov HTTP 200
+quarantined elapsed_s=30.604 path=/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn
+Ranger после исправления {"id": 11, "guid": "be6669aa-2341-4be9-adf2-2203e80af417", "isEnabled": true, "createdBy": "Policy Guard", "updatedBy": "Policy Guard", "createTime": 1796231255707, "updateTime": 1796231255715, "version": 1, "service": "ubi148-hdfs", "name": "ubi148-guard-deny-c533158d93ee583822d52f98ad4549d83ab823e70f8f9adeb442f1dece606ac5", "policyType": 0, "policyPriority": 1, "description": "УБИ.148 Policy Guard: ограничение чтения по эталону", "resourceSignature": "18793a81967b0dada5ffa0b670db358523aae40678e0eb2d951836693b830ec8", "isAuditEnabled": true, "resources": {"path": {"values": ["/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn"], "isExcludes": false, "isRecursive": false}}, "denyPolicyItems": [{"accesses": [{"type": "read", "isAllowed": true}], "groups": ["public"], "delegateAdmin": false}], "denyExceptions": [{"accesses": [{"type": "read", "isAllowed": true}], "users": ["hdfs"], "groups": ["pdn_operators"], "delegateAdmin": false}], "serviceType": "hdfs", "isDenyAllElse": false}
+native_readback elapsed_s=30.633
+2026-12-02 17:07:45,150 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-49] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [21]
+Ranger id=11 policy_version=1 service_version=21
+CHECKACCESS /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn petrov HTTP 403 AccessControlException
+CHECKACCESS /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn sidorova HTTP 200
+2026-12-02 17:07:45,150 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-49] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [21]
+CONFIRMED matrix=1 ranger_revision=21 elapsed_s=4.105
+released elapsed_s=61.524 path=/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn
+Создание синтетического файла pdn: HTTP 201
+OPEN оператора до проверки файла: HTTP 403
+quarantined elapsed_s=30.136 path=/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt
+Ranger после исправления {"id": 12, "guid": "7f6e6af7-c3d2-4c4a-b8a0-fecbe5f448f7", "isEnabled": true, "createdBy": "Policy Guard", "updatedBy": "Policy Guard", "createTime": 1796231316539, "updateTime": 1796231316544, "version": 1, "service": "ubi148-hdfs", "name": "ubi148-guard-deny-9733825a47fa4b54dcf6c2c44e67e5f8dce9af33c9e9820ceeda4718d3921c20", "policyType": 0, "policyPriority": 1, "description": "УБИ.148 Policy Guard: ограничение чтения по эталону", "resourceSignature": "0d99daed819b61c188a650f7781bf838827c77fea7cbfe867aaf13c03150daee", "isAuditEnabled": true, "resources": {"path": {"values": ["/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt"], "isExcludes": false, "isRecursive": false}}, "denyPolicyItems": [{"accesses": [{"type": "read", "isAllowed": true}], "groups": ["public"], "delegateAdmin": false}], "denyExceptions": [{"accesses": [{"type": "read", "isAllowed": true}], "users": ["hdfs"], "groups": ["pdn_operators"], "delegateAdmin": false}], "serviceType": "hdfs", "isDenyAllElse": false}
+native_readback elapsed_s=30.163
+2026-12-02 17:08:45,090 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-49] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [22]
+Ranger id=12 policy_version=1 service_version=22
+CHECKACCESS /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt petrov HTTP 403 AccessControlException
+CHECKACCESS /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt sidorova HTTP 200
+2026-12-02 17:08:45,090 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-49] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [22]
+CONFIRMED matrix=1 ranger_revision=22 elapsed_s=3.900
+released elapsed_s=60.977 path=/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt
+OPEN аналитика после проверки файла: HTTP 403
+OPEN оператора после проверки файла: HTTP 200
+bytes=38 sha256=2926b38dfa35efbd5f3c68ca0dbf0bd3b8e30dc67256636686f8ee1baaf5c2c1
+2026-12-02 17:07:35.424636+00|ranger_excess_grants|reported|/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn|recursive: group analysts
+2026-12-02 17:07:35.506781+00|placement_review|quarantined|/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn|сверка разрешений Ranger с активным эталоном
+2026-12-02 17:07:35.876006+00|ranger_repair|created|/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn|Ranger policy id=11 version=1
+2026-12-02 17:08:06.001657+00|ranger_excess_grants|reported|/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn|recursive: group analysts
+2026-12-02 17:08:06.058895+00|placement_review|verified|/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn|сверка разрешений Ranger с активным эталоном
+2026-12-02 17:08:06.095986+00|ranger_repair|confirmed|/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn|версия HDFS 21, эталон 1
+2026-12-02 17:08:36.222558+00|ranger_excess_grants|reported|/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn|recursive: group analysts
+2026-12-02 17:08:36.304589+00|ranger_excess_grants|reported|/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt|recursive: group analysts
+2026-12-02 17:08:36.344356+00|placement_review|quarantined|/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt|сверка разрешений Ranger с активным эталоном
+2026-12-02 17:08:36.638381+00|ranger_repair|created|/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt|Ranger policy id=12 version=1
+2026-12-02 17:09:06.789277+00|ranger_excess_grants|reported|/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn|recursive: group analysts
+2026-12-02 17:09:06.829904+00|ranger_excess_grants|reported|/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt|recursive: group analysts
+2026-12-02 17:09:06.949961+00|placement_review|verified|/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt|сверка разрешений Ranger с активным эталоном
+2026-12-02 17:09:06.970908+00|ranger_repair|confirmed|/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt|версия HDFS 22, эталон 1
+PASS C1

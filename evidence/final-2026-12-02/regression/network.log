@@ -1,0 +1,55 @@
+2026-12-02T20:16:29+03:00
+Docker network internal=true
+ubi148hdfs-namenode-1 no published ports
+ubi148hdfs-datanode-1 no published ports
+ubi148hdfs-kdc-1 no published ports
+ubi148hdfs-ldap-1 no published ports
+ubi148-ranger-ranger-1 no published ports
+networkpolicy.networking.k8s.io/allow-prometheus
+networkpolicy.networking.k8s.io/allow-subjects
+networkpolicy.networking.k8s.io/default-deny-ingress
+networkpolicy.networking.k8s.io/egress-access-service
+networkpolicy.networking.k8s.io/egress-audit
+networkpolicy.networking.k8s.io/egress-keycloak
+networkpolicy.networking.k8s.io/egress-policy-guard
+networkpolicy.networking.k8s.io/egress-postgres
+networkpolicy.networking.k8s.io/egress-reconciler
+networkpolicy.networking.k8s.io/egress-redis
+networkpolicy.networking.k8s.io/internal-services
+networkpolicy.networking.k8s.io/keycloak-management-from-prometheus
+networkpolicy.networking.k8s.io/stores-from-services
+NAME             TYPE
+access-service   ClusterIP
+audit            ClusterIP
+keycloak         ClusterIP
+policy-guard     ClusterIP
+postgres         ClusterIP
+reconciler       ClusterIP
+redis            ClusterIP
+PASS TCP 9871 from non-PEP pod filtered
+PASS TCP 9871 from PEP
+Target health summary
+Counter({'up': 9})
+13.8
+Docker version 26.1.5+dfsg1, build a72d7cd
+minikube version: v1.39.0
+commit: 7a9f6a841470a207de8cf4bafcccee0969d8ba10
+Client Version: v1.32.10
+Kustomize Version: v5.5.0
+NAME             IMAGE                                                                                                      READY
+access-service   pattern/access-service:ubi148-secure                                                                       3
+audit            pattern/audit:ubi148-secure                                                                                1
+keycloak         quay.io/keycloak/keycloak:26.0.7@sha256:4388e2379b7e870a447adbe7b80bd61f5fbf04e925832b19669fda4957f05a81   1
+policy-guard     pattern/policy-guard:ubi148-secure                                                                         1
+postgres         postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d                 1
+reconciler       pattern/reconciler:ubi148-secure                                                                           1
+redis            redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe                     1
+Component versions
+slapd	2.6.10+dfsg-1
+krb5-kdc	1.21.3-5+deb13u2
+Hadoop 3.3.6
+NAME                 IMAGE
+prometheus           prom/prometheus:v3.5.0
+grafana              grafana/grafana:11.6.3
+kube-state-metrics   registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.15.0
+PATTERN_BACKEND=secure

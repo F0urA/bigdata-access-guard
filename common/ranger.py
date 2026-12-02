@@ -60,31 +60,49 @@ class RangerAdmin:
     async def _service_metadata(self, service):
         return (await self._call("GET", "/public/v2/api/service/name/" + service)).json()
 
-    async def hdfs_policies(self):
-        """Согласованный снимок Public API для консервативной сверки allow."""
+    async def hdfs_snapshot(self):
+        """Версия сервиса и согласованный снимок политик из Public API."""
         service = quote(self.service, safe="")
         before = await self._service_metadata(service)
         if before["name"] != self.service or before["type"] != "hdfs" or not before["isEnabled"]:
-            raise ValueError("неподдерживаемый сервис Ranger HDFS")
+            raise UnsupportedRangerService("неподдерживаемый сервис Ranger HDFS")
         policies = await self._policies_by_service(service)
         if before.get("tagService"):
             tag = quote(before["tagService"], safe="")
             tags_before = await self._service_metadata(tag)
             if tags_before["type"] != "tag":
-                raise ValueError("ожидается сервис тегов Ranger")
+                raise UnsupportedRangerService("ожидается сервис тегов Ranger")
             if tags_before["isEnabled"] and any(
                     policy.get("isEnabled", True) and any(policy.get(field) for field in (
-                        "policyItems", "allowExceptions", "dataMaskPolicyItems", "rowFilterPolicyItems"))
+                        "policyItems", "dataMaskPolicyItems", "rowFilterPolicyItems"))
                     for policy in await self._policies_by_service(tag)):
-                raise ValueError("теги с разрешающими или преобразующими правилами не поддерживаются")
+                raise UnsupportedRangerService("теги с разрешениями или преобразованиями вне модели")
             tags_after = await self._service_metadata(tag)
             if (tags_after["policyVersion"], tags_after["isEnabled"]) != (
                     tags_before["policyVersion"], tags_before["isEnabled"]):
                 raise ValueError("политики тегов Ranger изменились во время чтения")
         after = await self._service_metadata(service)
-        if after["policyVersion"] != before["policyVersion"] or after.get("tagService") != before.get("tagService"):
+        revision = before["policyVersion"]
+        keys = ("id", "name", "type", "isEnabled", "policyVersion", "tagService")
+        if type(revision) is not int or any(after.get(key) != before.get(key) for key in keys):
             raise ValueError("конфигурация Ranger изменилась во время чтения")
-        return policies
+        return revision, policies
+
+    async def policy_by_name(self, name):
+        service = quote(self.service, safe="")
+        name = quote(name, safe="")
+        try:
+            response = await self._call("GET", f"/public/v2/api/service/{service}/policy/{name}")
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 404:
+                return None
+            raise
+        return response.json()
+
+    async def create_hdfs_correction(self, policy):
+        # Ranger's create endpoint also supports upsert flags. Do not send them.
+        response = await self._call("POST", "/public/v2/api/policy/", json=policy)
+        return response.json()
 
     async def create_policy(self, policy):
         resp = await self._call("POST", "/public/v2/api/policy",
@@ -109,3 +127,7 @@ class RangerAdmin:
     async def remove_member(self, group, user):
         await self._call("DELETE", "/xusers/group/%s/user/%s"
                          % (quote(group), quote(user)))
+
+
+class UnsupportedRangerService(ValueError):
+    """Конфигурация сервиса не входит в поддерживаемую модель."""

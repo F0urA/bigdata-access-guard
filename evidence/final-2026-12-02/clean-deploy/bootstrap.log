@@ -1,0 +1,41 @@
+sha256sum: WARNING: 1 computed checksum did NOT match
+lab/state/tooling/minikube: OK
+lab/state/tooling/kubectl: OK
+lab/clean-deploy.sh: 48: docker: not found
+Docker version 26.1.5+dfsg1, build a72d7cd
+Docker Compose version 2.26.1-4
+container ubi148hdfs-namenode-1 exited (134)
+safemode: Call From namenode.lab.test/172.30.148.4 to namenode.lab.test:8020 failed on connection exception: java.net.ConnectException: Connection refused; For more details see:  http://wiki.apache.org/hadoop/ConnectionRefused
+ranger-2.7.0-usersync.tar.gz: OK
+ranger-2.7.0-hdfs-plugin.tar.gz: OK
+ConnectionRefusedError: [Errno 111] Connection refused
+Ranger Admin HTTP 200, service=ubi148-hdfs
+Successfully tagged ubi148-ranger-usersync:2.7.0
+Ranger directory HTTP 200, memberships=[('petrov', 'analysts'), ('sidorova', 'pdn_operators')]
+Ranger Admin HTTP 200, baseline=ubi148-sales-traverse, version=1
+Ranger Admin HTTP 200, baseline=ubi148-sales-files, version=1
+Ranger Admin HTTP 200, baseline=ubi148-hr-fixture-execute, version=1
+Ranger Admin HTTP 200, baseline=ubi148-hr-fixture-read, version=1
+Ranger Admin HTTP 200, placement policy=ubi148-placement-read, version=1
+Ranger identity policy-reader verified with ROLE_ADMIN_AUDITOR
+Ranger identity policy-guard-writer scoped to ubi148-hdfs
+Successfully tagged pattern/access-service:ubi148-secure
+Successfully tagged pattern/policy-guard:ubi148-secure
+Successfully tagged pattern/reconciler:ubi148-secure
+Successfully tagged pattern/audit:ubi148-secure
+error: timed out waiting for the condition
+! StartHost failed, but will try again: provision: Temporary Error: error getting ip during provisioning: container addresses should have 2 values, got 3 values: [192.168.49.2 172.30.148.21 ]
+deployment "postgres" successfully rolled out
+deployment "redis" successfully rolled out
+deployment "keycloak" successfully rolled out
+deployment "audit" successfully rolled out
+deployment "policy-guard" successfully rolled out
+deployment "reconciler" successfully rolled out
+deployment "access-service" successfully rolled out
+deployment "prometheus" successfully rolled out
+deployment "grafana" successfully rolled out
+deployment "kube-state-metrics" successfully rolled out
+E   ModuleNotFoundError: No module named 'apache_ranger'
+Container ubi148hdfs-namenode-1  Restarting
+ Container ubi148hdfs-namenode-1  Started
+pod "calico-node-vvbqg" deleted

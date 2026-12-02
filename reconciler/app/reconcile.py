@@ -74,6 +74,7 @@ async def inspect_directory(directory, repo, audit):
         expected = groups.get(login, set())
         if attrs["enabled"] and state != "active":
             found.append(Discrepancy("inactive_account", login, ""))
+            found.extend(Discrepancy("inactive_member", login, group) for group in sorted(actual))
         if state == "active":
             found.extend(Discrepancy("extra_member", login, group)
                          for group in sorted(actual - expected))

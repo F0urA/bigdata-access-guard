@@ -1,0 +1,59 @@
+[
+  {
+    "id": 8,
+    "guid": "4600633c-7b44-4501-ae55-1268dd5f292b",
+    "isEnabled": true,
+    "version": 2,
+    "service": "ubi148-hdfs",
+    "name": "ubi148-placement-read",
+    "policyType": 0,
+    "policyPriority": 0,
+    "isAuditEnabled": true,
+    "resources": {
+      "path": {
+        "values": [
+          "/data/marts/sales/incoming"
+        ],
+        "isExcludes": false,
+        "isRecursive": true
+      }
+    },
+    "policyItems": [
+      {
+        "accesses": [
+          {
+            "type": "read",
+            "isAllowed": true
+          },
+          {
+            "type": "execute",
+            "isAllowed": true
+          }
+        ],
+        "groups": [
+          "analysts",
+          "pdn_operators"
+        ],
+        "delegateAdmin": false
+      },
+      {
+        "accesses": [
+          {
+            "type": "write",
+            "isAllowed": true
+          },
+          {
+            "type": "execute",
+            "isAllowed": true
+          }
+        ],
+        "groups": [
+          "pdn_operators"
+        ],
+        "delegateAdmin": false
+      }
+    ],
+    "serviceType": "hdfs",
+    "isDenyAllElse": false
+  }
+]

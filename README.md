@@ -53,9 +53,10 @@ minikube start --driver=docker --container-runtime=containerd --cni=calico \
 ```
 
 ```sh
-python3 lab/provision-policy-reader.py
+python3 lab/provision-policy-reader.py --repair
 export LAB_RANGER_READ_USER=policy-reader
 export LAB_RANGER_READ_PASSWORD_FILE=lab/state/ranger/policy-reader-password
+export LAB_RANGER_REPAIR_PASSWORD_FILE=lab/state/ranger/policy-guard-writer-password
 sh deploy.sh
 ```
 
@@ -80,7 +81,7 @@ python3 lab/check_k8s_failures.py --dependencies
 
 `sh lab/check-gateway-live.sh` выполняет отдельный интеграционный тест PEP в проекте `ubi148-gateway-check`. Для него нужны сгенерированный манифест `lab/state/pattern/k8s.yaml`, образы access-service и audit и собранный проверочный образ `webhdfs-check`. Проект использует собственные PostgreSQL и Redis. Скрипт проверяет штатный доступ, остановку и восстановление зависимостей и отзыв права из временной матрицы при остановленном лабораторном Ranger Admin. Порог снимка составляет 10 секунд.
 
-Запись разрешена в `/data/marts/sales/incoming`. Вызов `PUT ...?op=MKDIRS&category=anon` создаёт каталог, затем `PUT ...?op=CREATE` с точным `Content-Length` размещает файл до 512 МиБ. Категорию файла определяет родительский каталог. До проверки объект закрыт для `GET OPEN`. Для увеличения тестового файла укажите `LAB_UPLOAD_MIB=320` перед запуском `check_placement.py`.
+Запись разрешена в `/data/marts/sales/incoming`. Вызов `PUT ...?op=MKDIRS&category=anon` создаёт каталог, затем `PUT ...?op=CREATE` с точным `Content-Length` размещает файл до 512 МиБ. Внутри вложенного каталога `anon` субъект с правом размещения по обеим категориям может создать подкаталог `pdn`. Файл получает категорию непосредственного родителя. До проверки объект закрыт для `GET OPEN`. Для проверки файла объёмом 320 МиБ задайте `LAB_UPLOAD_MIB=320` перед запуском `check_placement.py`.
 
 Для снимков откройте `http://127.0.0.1:13000/d/course-pattern` с учётной записью из лабораторного Secret. В Prometheus откройте `/targets` или выполните запрос `ALERTS{alertname="GuardRangerAdminUnavailable"}` на интервале опыта. Для работы с другого компьютера используйте локальный SSH-туннель до Debian. Примеры сняты с работающего стенда и находятся в `evidence/`.
 
@@ -88,12 +89,37 @@ python3 lab/check_k8s_failures.py --dependencies
 
 `sh lab/check_k8s_restart.sh` использует те же переменные окружения, что и `deploy.sh`. Он останавливает рабочие контейнеры с сохранением данных, поднимает containerd и kubelet, восстанавливает имя API Minikube и пересчитывает адреса сервисов Docker. После проверки PVC и realm откройте локальные перенаправления заново и проверьте чтение через `check_gateway.py`.
 
+## Подтверждение исправлений Ranger
+
+Policy Guard автоматически создаёт точный запрет чтения для материального объекта в области размещения. Запрет действует на `public` с исключениями для групп чтения из активной матрицы и администратора HDFS. Операция записи в Ranger ограничена созданием политики в выделенном сервисе `ubi148-hdfs`. Без `LAB_RANGER_REPAIR_PASSWORD_FILE` развертывание включает сверку и карантин.
+
+Доверенный администратор запускает подтверждение из каталога `code` на Debian-хосте. Команда читает версию движка и кэш NameNode, проверяет группы через Hadoop и выполняет два запроса `CHECKACCESS`. Policy Guard выпускает объект из карантина в следующем цикле по сохранённому свидетельству. Сетевой доступ проверочного контейнера остаётся внутри лабораторного контура.
+
+```sh
+python3 -m lab.confirm_guard_hdfs /data/marts/sales/incoming/ПУТЬ
+python3 -m lab.check_policy_guard
+python3 -m lab.check_policy_guard --direct
+python3 -m lab.check_reconciler
+```
+
+Для проверок С1 и С2 нужны локальные перенаправления Keycloak и шлюза. Для С2 также нужен Prometheus. В опыте С2 создаётся временный тестовый субъект, после опыта восстанавливается активная версия PAP и удаляются директорная запись и ключ. Фактический отзыв выполняет администратор LDAP. Сценарий запускает UserSync повторно и проверяет решение HDFS после завершения синхронизации.
+
+## Развёртывание с нуля
+
+На выделенной Debian 13 VM amd64 с доступом к публичным репозиториям запустите `sudo sh lab/clean-deploy.sh` из новой копии репозитория. Сценарий устанавливает зависимости и проверяет контрольные суммы Minikube и kubectl, создаёт ключи и данные, строит образы, поднимает Kubernetes-профиль и выполняет проверки. `--resume` продолжает подготовку той же VM с файлами, созданными предыдущим запуском сценария. Протокол независимого прогона и его статус приведены в [отчёте приёмки](evidence/final-2026-12-02/README.md).
+
+Для повторной приёмки готовой VM предусмотрен `sudo sh lab/clean-deploy.sh --verify`.
+
+При медленном доступе VM к архиву Apache можно получить официальные зависимости командой `sh lab/fetch-ranger.sh --runtime` на машине с быстрым подключением и перенести только два архива Ranger 2.7.0 в каталог `lab/state/ranger-artifacts` прерванного развёртывания. При повторном запуске сценарий скачает SHA-512 из Apache и проверит архивы в VM.
+
+Официальные образы зависимостей доступны для предварительной загрузки в containerd Minikube по опубликованным ссылкам и digest из манифестов. При переносе OCI-архива сверьте SHA-256 архива и digest образов. Четыре прикладных образа собираются в VM из файлов репозитория.
+
 ## Регрессия и документация
 
 ```sh
 python -m venv .venv
 .venv/bin/python -m pip install -r requirements-dev.txt
-.venv/bin/python -m pytest -q
+.venv/bin/python -m pytest -q tests
 ```
 
 Эмулятор используется встроенными тестами прототипа. Исходные манифесты v009 и `TEST_RESULTS.md` описывают историческую конфигурацию. Для запуска текущего защищённого профиля предназначены файлы из `lab/`.

@@ -1,0 +1,47 @@
+[
+  {
+    "job": "cadvisor",
+    "instance": "minikube",
+    "health": "up"
+  },
+  {
+    "job": "keycloak",
+    "instance": "10.244.120.76:9000",
+    "health": "up"
+  },
+  {
+    "job": "kube-state-metrics",
+    "instance": "kube-state-metrics:8080",
+    "health": "up"
+  },
+  {
+    "job": "pattern",
+    "instance": "10.244.120.80:8000",
+    "health": "up"
+  },
+  {
+    "job": "pattern",
+    "instance": "10.244.120.67:8000",
+    "health": "up"
+  },
+  {
+    "job": "pattern",
+    "instance": "10.244.120.66:8000",
+    "health": "up"
+  },
+  {
+    "job": "pattern",
+    "instance": "10.244.120.74:8000",
+    "health": "up"
+  },
+  {
+    "job": "pattern",
+    "instance": "10.244.120.73:8000",
+    "health": "up"
+  },
+  {
+    "job": "pattern",
+    "instance": "10.244.120.68:8000",
+    "health": "up"
+  }
+]

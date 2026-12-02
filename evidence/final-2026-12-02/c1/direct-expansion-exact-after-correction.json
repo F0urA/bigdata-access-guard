@@ -1,0 +1,39 @@
+[
+  {
+    "id": 13,
+    "guid": "53d0f15b-4bf9-4083-8ceb-382560e822bf",
+    "isEnabled": true,
+    "version": 2,
+    "service": "ubi148-hdfs",
+    "name": "ubi148-acceptance-direct-702a5f3f2e29",
+    "policyType": 0,
+    "policyPriority": 0,
+    "isAuditEnabled": true,
+    "resources": {
+      "path": {
+        "values": [
+          "/data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn"
+        ],
+        "isExcludes": false,
+        "isRecursive": false
+      }
+    },
+    "policyItems": [
+      {
+        "accesses": [
+          {
+            "type": "read",
+            "isAllowed": true
+          }
+        ],
+        "groups": [
+          "pdn_operators",
+          "analysts"
+        ],
+        "delegateAdmin": false
+      }
+    ],
+    "serviceType": "hdfs",
+    "isDenyAllElse": false
+  }
+]

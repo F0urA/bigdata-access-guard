@@ -10,18 +10,18 @@ from prometheus_client import Counter, Gauge, Histogram
 from pydantic import BaseModel
 
 from common.audit_client import AuditClient
-from common.ranger import RangerAdmin
+from common.ranger import RangerAdmin, UnsupportedRangerService
 from common.service import create_app
 from common.settings import backend_mode, database_url, env, env_float
 
-from .inspection import inspect_cycle
+from .inspection import inspect_cycle, unsupported_cycle
 from .repo import GuardRepo
 from .verify import check_policies, verify_object
 
 log = logging.getLogger("policy-guard")
 CYCLES = Counter("guard_cycles_total", "Циклы опроса", ["result"])
 RANGER_UP = Gauge("guard_ranger_admin_up", "Последний запрос снимка Ranger Admin")
-FINDINGS = Gauge("guard_ranger_excess_paths", "Пути с потенциально лишними разрешениями")
+FINDINGS = Gauge("guard_ranger_excess_paths", "Пути с потенциально лишними подтверждённо не устранёнными разрешениями")
 DURATION = Histogram("guard_cycle_seconds", "Время цикла сверки политик")
 
 
@@ -36,6 +36,7 @@ class Context:
     secure: bool = False
     write_root: str = ""
     trusted_admin: str = ""
+    writer: RangerAdmin | None = None
 
 
 class ObjectNote(BaseModel):
@@ -63,13 +64,19 @@ async def guard_loop(ctx, period):
             with DURATION.time():
                 if ctx.secure:
                     try:
-                        policies = await ctx.ranger.hdfs_policies()
+                        revision, policies = await ctx.ranger.hdfs_snapshot()
+                    except UnsupportedRangerService as exc:
+                        RANGER_UP.set(1)
+                        FINDINGS.set(await unsupported_cycle(ctx.repo, ctx.audit, ctx.write_root, str(exc)))
+                        CYCLES.labels("error").inc()
+                        continue
                     except Exception:
                         RANGER_UP.set(0)
                         raise
                     RANGER_UP.set(1)
-                    FINDINGS.set(await inspect_cycle(policies, ctx.repo, ctx.audit,
-                                                     ctx.write_root, ctx.trusted_admin))
+                    FINDINGS.set(await inspect_cycle(
+                        policies, ctx.repo, ctx.audit, ctx.write_root, ctx.trusted_admin,
+                        ranger=ctx.ranger, writer=ctx.writer, revision=revision))
                 else:
                     for obj in await ctx.repo.objects("unverified"):
                         await verify_safely(ctx, obj["path"], obj["category"])
@@ -102,6 +109,10 @@ async def lifespan(app):
             service=service, secure=secure,
             write_root=env("HDFS_WRITE_ROOT", "") if secure else "",
             trusted_admin=env("HDFS_TRUSTED_ADMIN", "") if secure else "")
+        if secure and env("RANGER_REPAIR_USER", ""):
+            ctx.writer = RangerAdmin(http, env("RANGER_URL"), service,
+                                     env("RANGER_REPAIR_USER"), env("RANGER_REPAIR_PASSWORD"),
+                                     "policy-guard")
         app.state.ctx = ctx
         task = asyncio.create_task(
             guard_loop(ctx, env_float("GUARD_POLL_PERIOD", 30)))

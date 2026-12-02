@@ -1,0 +1,23 @@
+2026-12-02T20:19:16+03:00
+Удаление access-service-dd6ffcc4c-6v7hj: ready=2, OPEN=200, t=0.45 с
+Удаление access-service-dd6ffcc4c-6v7hj: ready=2, OPEN=200, t=1.44 с
+Удаление access-service-dd6ffcc4c-6v7hj: ready=2, OPEN=200, t=2.27 с
+Удаление access-service-dd6ffcc4c-6v7hj: ready=2, OPEN=200, t=3.10 с
+Удаление access-service-dd6ffcc4c-6v7hj: ready=2, OPEN=200, t=3.95 с
+Удаление access-service-dd6ffcc4c-6v7hj: ready=2, OPEN=200, t=4.82 с
+Удаление access-service-dd6ffcc4c-6v7hj: ready=2, OPEN=200, t=5.63 с
+Удаление access-service-dd6ffcc4c-6v7hj: ready=2, OPEN=200, t=6.46 с
+Удаление access-service-dd6ffcc4c-6v7hj: ready=2, OPEN=200, t=7.32 с
+Удаление access-service-dd6ffcc4c-6v7hj: ready=3, OPEN=200, t=8.18 с
+Нормальный цикл policy-guard: 1; 0.01 с
+Ranger Admin остановлен, t=10.29 с
+Чтение через кэш HDFS-плагина: 200; 10.55 с
+PAP: отзыв членства petrov в эталоне: 403; 4.64 с
+Policy-guard обнаружил недоступность Admin: 0; 45.58 с
+Оповещение Ranger Admin: firing; 109.71 с
+Reconciler: найдено членство за пределами эталона: 1; 98.85 с
+Возраст успешного цикла reconciler: 9.77 с
+Policy-guard возобновил сверку: 1; 40.09 с
+Оповещение Ranger Admin снято: inactive; 44.10 с
+Исходный эталон снова обслуживается: 200; 44.39 с
+Исходные членства согласованы с каталогом: 0; 44.39 с

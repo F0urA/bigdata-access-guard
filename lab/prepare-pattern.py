@@ -123,6 +123,10 @@ def update_deployment(document, aliases):
         for producer in AUDIT_PRODUCERS:
             key = audit_token_key(producer)
             secret_env(container, key, key)
+    if name == "policy-guard" and os.environ.get("LAB_RANGER_REPAIR_PASSWORD_FILE"):
+        container["env"].append({"name": "RANGER_REPAIR_USER", "value": "policy-guard-writer"})
+        container["env"].append({"name": "RANGER_REPAIR_PASSWORD", "valueFrom": {"secretKeyRef": {
+            "name": "ranger-repair", "key": "password"}}})
     elif name in STORE_IMAGES:
         container["image"] = STORE_IMAGES[name]
     allowed = {"access-service": {"namenode", "datanode", "kdc"}, "policy-guard": {"ranger"},
@@ -245,6 +249,9 @@ def main():
                  resource("ConfigMap", "pattern-config", data=config), resource("ConfigMap", "postgres-init", data=postgres),
                  app_credentials(values), keycloak_realm(values), resource("Secret", "hdfs-credentials", data=credentials),
                  *resources, *egress_policies(aliases)]
+    if repair_password := os.environ.get("LAB_RANGER_REPAIR_PASSWORD_FILE"):
+        documents.append(resource("Secret", "ranger-repair", stringData={
+            "password": Path(repair_password).read_text(encoding="utf-8").strip()}))
     documents.append({"apiVersion": "networking.k8s.io/v1", "kind": "NetworkPolicy",
         "metadata": {"name": "keycloak-management-from-prometheus", "namespace": NAMESPACE},
         "spec": {"podSelector": {"matchLabels": {"app": "keycloak"}}, "policyTypes": ["Ingress"],
