@@ -1,0 +1,64 @@
+2026-12-02T22:13:13+03:00
+
+=== READY ===
+NAME             READY   UP-TO-DATE   AVAILABLE   AGE
+access-service   3/3     3            3           23h
+audit            1/1     1            1           23h
+keycloak         1/1     1            1           23h
+policy-guard     1/1     1            1           23h
+postgres         1/1     1            1           23h
+reconciler       1/1     1            1           23h
+redis            1/1     1            1           23h
+NAME                 READY   UP-TO-DATE   AVAILABLE   AGE
+grafana              1/1     1            1           22h
+kube-state-metrics   1/1     1            1           22h
+prometheus           1/1     1            1           22h
+1
+
+=== BASELINE ===
+Запрос без JWT: HTTP 401
+Легитимное чтение: HTTP 200, bytes=31, sha256=fc25a47e3721d25ada459701e050cfd4df6494c9e83159e2712d60a3ec15de08
+Категория pdn и группа analysts: HTTP 403
+Категория pdn и группа pdn_operators: HTTP 200
+Иванов отсутствует в LDAP, JWT не выдан: HTTP 401
+K8s через port-forward, bytes=31, n=25, workers=1, p50_ms=118.91, p95_ms=131.51, RPS=8.37, elapsed_s=2.99
+K8s через port-forward, bytes=31, n=80, workers=4, p50_ms=245.38, p95_ms=323.99, RPS=15.84, elapsed_s=5.05
+
+=== C1 AFTER REPAIR ===
+/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt|pdn|verified|1|22|12|1
+/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt petrov
+HTTP 403
+/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt sidorova
+HTTP 200 bytes=38 sha256=2926b38dfa35efbd5f3c68ca0dbf0bd3b8e30dc67256636686f8ee1baaf5c2c1
+
+=== REPLICA AND C3 ===
+Удаление access-service-dd6ffcc4c-btbvg: ready=2, OPEN=200, t=0.33 с
+Удаление access-service-dd6ffcc4c-btbvg: ready=2, OPEN=200, t=1.13 с
+Удаление access-service-dd6ffcc4c-btbvg: ready=2, OPEN=200, t=1.86 с
+Удаление access-service-dd6ffcc4c-btbvg: ready=2, OPEN=200, t=2.61 с
+Удаление access-service-dd6ffcc4c-btbvg: ready=2, OPEN=200, t=3.38 с
+Удаление access-service-dd6ffcc4c-btbvg: ready=2, OPEN=200, t=4.15 с
+Удаление access-service-dd6ffcc4c-btbvg: ready=2, OPEN=200, t=4.92 с
+Удаление access-service-dd6ffcc4c-btbvg: ready=2, OPEN=200, t=5.68 с
+Удаление access-service-dd6ffcc4c-btbvg: ready=2, OPEN=200, t=6.42 с
+Удаление access-service-dd6ffcc4c-btbvg: ready=2, OPEN=200, t=7.15 с
+Удаление access-service-dd6ffcc4c-btbvg: ready=3, OPEN=200, t=7.96 с
+Нормальный цикл policy-guard: 1; 0.02 с
+Ranger Admin остановлен, t=10.23 с
+Чтение через кэш HDFS-плагина: 200; 10.44 с
+PAP: отзыв членства petrov в эталоне: 403; 15.46 с
+Policy-guard обнаружил недоступность Admin: 0; 32.18 с
+Оповещение Ranger Admin: firing; 102.33 с
+Reconciler: найдено членство за пределами эталона: 1; 91.63 с
+Возраст успешного цикла reconciler: 29.72 с
+Policy-guard возобновил сверку: 1; 36.07 с
+Оповещение Ranger Admin снято: inactive; 44.09 с
+Исходный эталон снова обслуживается: 200; 44.30 с
+Исходные членства согласованы с каталогом: 0; 44.31 с
+
+=== REHEARSAL STATE AFTER C3 ===
+true
+1
+NAME             READY   UP-TO-DATE   AVAILABLE   AGE
+access-service   3/3     3            3           23h
+PASS main rehearsal

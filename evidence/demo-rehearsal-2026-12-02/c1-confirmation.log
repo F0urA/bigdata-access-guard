@@ -1,0 +1,27 @@
+2026-12-02T22:21:45+03:00
+Existing ancestor quarantine, policy unchanged
+                         path                         |    state    | matrix_version | ranger_revision | policy_id 
+------------------------------------------------------+-------------+----------------+-----------------+-----------
+ /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn | quarantined |              1 |              21 |        11
+(1 row)
+
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+petrov : analysts
+sidorova : pdn_operators
+2026-12-02 19:15:32,043 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-50] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [29]
+Ranger id=11 policy_version=1 service_version=29
+CHECKACCESS /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn petrov HTTP 403 AccessControlException
+CHECKACCESS /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn sidorova HTTP 200
+2026-12-02 19:15:32,043 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-50] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [29]
+CONFIRMED matrix=1 ranger_revision=29 elapsed_s=3.337
+Directory state quarantined
+Directory state quarantined
+Directory state quarantined
+Directory state quarantined
+Directory state quarantined
+Directory state quarantined
+Directory state verified
+C1 petrov через шлюз HTTP 403
+C1 sidorova через шлюз HTTP 200
+bytes=38 sha256=2926b38dfa35efbd5f3c68ca0dbf0bd3b8e30dc67256636686f8ee1baaf5c2c1
+PASS C1 live confirmation

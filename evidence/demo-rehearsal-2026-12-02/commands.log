@@ -1,0 +1,171 @@
+2026-12-02T22:48:26+03:00
+
+=== docs/demonstration/COMMANDS.md block 0 ===
+Журналы этой репетиции /tmp/ubi148-defense.1hWWf07A
+NAME                             READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/access-service   3/3     3            3           23h
+deployment.apps/audit            1/1     1            1           23h
+deployment.apps/keycloak         1/1     1            1           23h
+deployment.apps/policy-guard     1/1     1            1           23h
+deployment.apps/postgres         1/1     1            1           23h
+deployment.apps/reconciler       1/1     1            1           23h
+deployment.apps/redis            1/1     1            1           23h
+
+NAME                                 READY   STATUS    RESTARTS       AGE
+pod/access-service-dd6ffcc4c-d5lxt   1/1     Running   0              35m
+pod/access-service-dd6ffcc4c-gkqp4   1/1     Running   1 (143m ago)   149m
+pod/access-service-dd6ffcc4c-twfpw   1/1     Running   1 (143m ago)   162m
+pod/audit-64c99db446-sjxpx           1/1     Running   0              101s
+pod/keycloak-5f6d745cdf-cfrxp        1/1     Running   0              2m29s
+pod/policy-guard-7b9c887bb5-kbnk8    1/1     Running   0              143m
+pod/postgres-7d99b47dc7-4682x        1/1     Running   0              2m32s
+pod/reconciler-757777c9-5qjch        1/1     Running   0              143m
+pod/redis-68b445fd59-hvnv9           1/1     Running   0              2m37s
+NAME                                 READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/grafana              1/1     1            1           23h
+deployment.apps/kube-state-metrics   1/1     1            1           23h
+deployment.apps/prometheus           1/1     1            1           23h
+
+NAME                                     READY   STATUS    RESTARTS       AGE
+pod/grafana-7bdf8d5757-dnkzj             1/1     Running   4 (143m ago)   23h
+pod/kube-state-metrics-6499bb98c-5cw6s   1/1     Running   4 (143m ago)   23h
+pod/prometheus-ddc687f48-c7b9f           1/1     Running   4 (143m ago)   23h
+NAMES                             IMAGE                                 STATUS
+ubi148hdfs-namenode-1             apache/hadoop:3.3.6                   Up 2 hours
+ubi148-ranger-ranger-usersync-1   ubi148-ranger-usersync:2.7.0          Up 2 hours
+ubi148-ranger-ranger-1            apache/ranger:2.7.0                   Up 33 minutes
+ubi148hdfs-kdc-1                  ubi148hdfs-kdc                        Up 2 hours (healthy)
+ubi148-ranger-ranger-db-1         postgres:16-alpine                    Up 2 hours (healthy)
+ubi148hdfs-datanode-1             apache/hadoop:3.3.6                   Up 2 hours
+ubi148hdfs-ldap-1                 ubi148hdfs-ldap                       Up 2 hours (healthy)
+minikube                          gcr.io/k8s-minikube/kicbase:v0.0.51   Up 2 hours
+2026-12-02T22:48:27+03:00
+1
+
+=== docs/demonstration/COMMANDS.md block 4 ===
+Без JWT HTTP 401
+petrov / report.txt HTTP 200
+bytes=31 sha256=fc25a47e3721d25ada459701e050cfd4df6494c9e83159e2712d60a3ec15de08
+ubi148 synthetic sales fixture
+petrov / private.txt HTTP 403
+sidorova / private.txt HTTP 200
+bytes=28 sha256=a4864623fd133cd918c1a577fcf77abdb9cf3026465b04e77ec361d26edf559d
+ version |  group_name   | category | action 
+---------+---------------+----------+--------
+       1 | pdn_operators | anon     | place
+       1 | analysts      | anon     | read
+       1 | pdn_operators | anon     | read
+       1 | pdn_operators | pdn      | place
+       1 | pdn_operators | pdn      | read
+(5 rows)
+
+  login   |  state  |  group_name   
+----------+---------+---------------
+ ivanov   | blocked | 
+ petrov   | active  | analysts
+ sidorova | active  | pdn_operators
+(3 rows)
+
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+petrov : analysts
+sidorova : pdn_operators
+Ranger Admin HTTP 200 service_revision=29
+{"id": 8, "version": 2, "name": "ubi148-placement-read", "policyPriority": 0, "resources": {"path": {"values": ["/data/marts/sales/incoming"], "isExcludes": false, "isRecursive": true}}, "policyItems": [{"accesses": [{"type": "read", "isAllowed": true}, {"type": "execute", "isAllowed": true}], "groups": ["analysts", "pdn_operators"], "delegateAdmin": false}, {"accesses": [{"type": "write", "isAllowed": true}, {"type": "execute", "isAllowed": true}], "groups": ["pdn_operators"], "delegateAdmin": false}]}
+{"id": 12, "version": 1, "name": "ubi148-guard-deny-9733825a47fa4b54dcf6c2c44e67e5f8dce9af33c9e9820ceeda4718d3921c20", "policyPriority": 1, "resources": {"path": {"values": ["/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt"], "isExcludes": false, "isRecursive": false}}, "denyPolicyItems": [{"accesses": [{"type": "read", "isAllowed": true}], "groups": ["public"], "delegateAdmin": false}], "denyExceptions": [{"accesses": [{"type": "read", "isAllowed": true}], "users": ["hdfs"], "groups": ["pdn_operators"], "delegateAdmin": false}]}
+{"id": 13, "version": 2, "name": "ubi148-acceptance-direct-702a5f3f2e29", "policyPriority": 0, "resources": {"path": {"values": ["/data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn"], "isExcludes": false, "isRecursive": false}}, "policyItems": [{"accesses": [{"type": "read", "isAllowed": true}], "groups": ["pdn_operators", "analysts"], "delegateAdmin": false}]}
+{"id": 14, "version": 1, "name": "ubi148-guard-deny-01e49665f1821f4d6b8febe8623f5c3d4ba14362be1dbb4b0f07d69f1c9ca80b", "policyPriority": 1, "resources": {"path": {"values": ["/data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn"], "isExcludes": false, "isRecursive": false}}, "denyPolicyItems": [{"accesses": [{"type": "read", "isAllowed": true}], "groups": ["public"], "delegateAdmin": false}], "denyExceptions": [{"accesses": [{"type": "read", "isAllowed": true}], "users": ["hdfs"], "groups": ["pdn_operators"], "delegateAdmin": false}]}
+
+=== docs/demonstration/COMMANDS.md block 6 ===
+Ranger Admin HTTP 200 service_revision=29
+{"id": 8, "version": 2, "name": "ubi148-placement-read", "policyPriority": 0, "resources": {"path": {"values": ["/data/marts/sales/incoming"], "isExcludes": false, "isRecursive": true}}, "policyItems": [{"accesses": [{"type": "read", "isAllowed": true}, {"type": "execute", "isAllowed": true}], "groups": ["analysts", "pdn_operators"], "delegateAdmin": false}, {"accesses": [{"type": "write", "isAllowed": true}, {"type": "execute", "isAllowed": true}], "groups": ["pdn_operators"], "delegateAdmin": false}]}
+{"id": 12, "version": 1, "name": "ubi148-guard-deny-9733825a47fa4b54dcf6c2c44e67e5f8dce9af33c9e9820ceeda4718d3921c20", "policyPriority": 1, "resources": {"path": {"values": ["/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt"], "isExcludes": false, "isRecursive": false}}, "denyPolicyItems": [{"accesses": [{"type": "read", "isAllowed": true}], "groups": ["public"], "delegateAdmin": false}], "denyExceptions": [{"accesses": [{"type": "read", "isAllowed": true}], "users": ["hdfs"], "groups": ["pdn_operators"], "delegateAdmin": false}]}
+{"id": 13, "version": 2, "name": "ubi148-acceptance-direct-702a5f3f2e29", "policyPriority": 0, "resources": {"path": {"values": ["/data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn"], "isExcludes": false, "isRecursive": false}}, "policyItems": [{"accesses": [{"type": "read", "isAllowed": true}], "groups": ["pdn_operators", "analysts"], "delegateAdmin": false}]}
+{"id": 14, "version": 1, "name": "ubi148-guard-deny-01e49665f1821f4d6b8febe8623f5c3d4ba14362be1dbb4b0f07d69f1c9ca80b", "policyPriority": 1, "resources": {"path": {"values": ["/data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn"], "isExcludes": false, "isRecursive": false}}, "denyPolicyItems": [{"accesses": [{"type": "read", "isAllowed": true}], "groups": ["public"], "delegateAdmin": false}], "denyExceptions": [{"accesses": [{"type": "read", "isAllowed": true}], "users": ["hdfs"], "groups": ["pdn_operators"], "delegateAdmin": false}]}
+C1 petrov через шлюз HTTP 403
+C1 sidorova через шлюз HTTP 200
+bytes=38 sha256=2926b38dfa35efbd5f3c68ca0dbf0bd3b8e30dc67256636686f8ee1baaf5c2c1
+OPEN petrov /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt
+HTTP 403
+OPEN sidorova /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt
+HTTP 200 bytes=38 sha256=2926b38dfa35efbd5f3c68ca0dbf0bd3b8e30dc67256636686f8ee1baaf5c2c1
+CHECKACCESS petrov /data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn
+HTTP 403 AccessControlException
+CHECKACCESS sidorova /data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn
+HTTP 200
+2026-12-02 17:15:05,107 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-49] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [24]
+2026-12-02 17:15:35,095 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-49] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [25]
+2026-12-02 17:16:35,089 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-49] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [26]
+2026-12-02 17:21:33,251 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-49] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [27]
+2026-12-02 17:25:28,855 INFO  [main] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [28]
+2026-12-02 19:15:32,043 INFO  [PolicyRefresher(serviceName=ubi148-hdfs)-50] service.RangerBasePlugin (RangerBasePlugin.java:setPolicies(490)) - Switched policy engine to [29]
+
+=== docs/demonstration/COMMANDS.md block 7 ===
+                               path                               | category |  state   | materialized | matrix_version | ranger_revision | policy_id | policy_version 
+------------------------------------------------------------------+----------+----------+--------------+----------------+-----------------+-----------+----------------
+ /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn             | pdn      | verified | t            |              1 |              21 |        11 |              1
+ /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn             | pdn      | verified | t            |              1 |              29 |        11 |              1
+ /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt | pdn      | verified | t            |              1 |              22 |        12 |              1
+ /data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn             | pdn      | verified | t            |              1 |              25 |        14 |              1
+(4 rows)
+
+              ts               |       kind       |   result    |                              object                              |                    reason                    
+-------------------------------+------------------+-------------+------------------------------------------------------------------+----------------------------------------------
+ 2026-12-02 17:07:35.506781+00 | placement_review | quarantined | /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn             | сверка разрешений Ranger с активным эталоном
+ 2026-12-02 17:07:35.876006+00 | ranger_repair    | created     | /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn             | Ranger policy id=11 version=1
+ 2026-12-02 17:08:06.058895+00 | placement_review | verified    | /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn             | сверка разрешений Ranger с активным эталоном
+ 2026-12-02 17:08:06.095986+00 | ranger_repair    | confirmed   | /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn             | версия HDFS 21, эталон 1
+ 2026-12-02 17:08:36.344356+00 | placement_review | quarantined | /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt | сверка разрешений Ranger с активным эталоном
+ 2026-12-02 17:08:36.638381+00 | ranger_repair    | created     | /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt | Ranger policy id=12 version=1
+ 2026-12-02 17:09:06.949961+00 | placement_review | verified    | /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt | сверка разрешений Ranger с активным эталоном
+ 2026-12-02 17:09:06.970908+00 | ranger_repair    | confirmed   | /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt | версия HDFS 22, эталон 1
+ 2026-12-02 17:11:07.814668+00 | placement_review | quarantined | /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn             | сверка разрешений Ranger с активным эталоном
+ 2026-12-02 17:11:07.969733+00 | placement_review | quarantined | /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt | сверка разрешений Ranger с активным эталоном
+ 2026-12-02 17:14:55.243027+00 | placement_review | verified    | /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt | сверка разрешений Ranger с активным эталоном
+ 2026-12-02 17:14:55.263676+00 | ranger_repair    | confirmed   | /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt | версия HDFS 22, эталон 1
+ 2026-12-02 17:15:25.645271+00 | placement_review | quarantined | /data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn             | сверка разрешений Ranger с активным эталоном
+ 2026-12-02 17:15:25.933356+00 | ranger_repair    | created     | /data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn             | Ranger policy id=14 version=1
+ 2026-12-02 17:15:56.236449+00 | placement_review | verified    | /data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn             | сверка разрешений Ranger с активным эталоном
+ 2026-12-02 17:15:56.253573+00 | ranger_repair    | confirmed   | /data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn             | версия HDFS 25, эталон 1
+ 2026-12-02 19:22:12.716258+00 | placement_review | verified    | /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn             | сверка разрешений Ranger с активным эталоном
+ 2026-12-02 19:22:12.733652+00 | ranger_repair    | confirmed   | /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn             | версия HDFS 29, эталон 1
+(18 rows)
+
+                              object                              | created 
+------------------------------------------------------------------+---------
+ /data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt |       1
+ /data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn             |       1
+(2 rows)
+
+
+=== docs/demonstration/COMMANDS.md block 15 ===
+{"status":"success","data":{"resultType":"vector","result":[{"metric":{},"value":[1796240915.853,"300"]}]}}
+=== docs/demonstration/RESET.md block 0 ===
+deployment "access-service" successfully rolled out
+NAME             READY   UP-TO-DATE   AVAILABLE   AGE
+access-service   3/3     3            3           23h
+audit            1/1     1            1           23h
+keycloak         1/1     1            1           23h
+policy-guard     1/1     1            1           23h
+postgres         1/1     1            1           23h
+reconciler       1/1     1            1           23h
+redis            1/1     1            1           23h
+NAME                 READY   UP-TO-DATE   AVAILABLE   AGE
+grafana              1/1     1            1           23h
+kube-state-metrics   1/1     1            1           23h
+prometheus           1/1     1            1           23h
+true
+Исходная версия PAP 1 активна
+Без JWT HTTP 401
+petrov / report.txt HTTP 200
+bytes=31 sha256=fc25a47e3721d25ada459701e050cfd4df6494c9e83159e2712d60a3ec15de08
+ubi148 synthetic sales fixture
+petrov / private.txt HTTP 403
+sidorova / private.txt HTTP 200
+bytes=28 sha256=a4864623fd133cd918c1a577fcf77abdb9cf3026465b04e77ec361d26edf559d
+Prometheus targets up=9/9
+min(guard_ranger_admin_up) = 1
+max(reconcile_discrepancies) = 0
+sum(guard_ranger_repairs_total{result="confirmed"}) = 1
+GuardRangerAdminUnavailable = inactive
+
+PASS documented commands and restored state

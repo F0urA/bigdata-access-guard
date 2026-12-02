@@ -1,0 +1,54 @@
+2026-12-02T22:28:43+03:00
+=== BASELINE ===
+Без JWT HTTP 401
+petrov / report.txt HTTP 200
+bytes=31 sha256=fc25a47e3721d25ada459701e050cfd4df6494c9e83159e2712d60a3ec15de08
+ubi148 synthetic sales fixture
+petrov / private.txt HTTP 403
+sidorova / private.txt HTTP 200
+bytes=28 sha256=a4864623fd133cd918c1a577fcf77abdb9cf3026465b04e77ec361d26edf559d
+
+=== RANGER AND GATEWAY ===
+Ranger Admin HTTP 200 service_revision=29
+{"id": 8, "version": 2, "name": "ubi148-placement-read", "policyPriority": 0, "resources": {"path": {"values": ["/data/marts/sales/incoming"], "isExcludes": false, "isRecursive": true}}, "policyItems": [{"accesses": [{"type": "read", "isAllowed": true}, {"type": "execute", "isAllowed": true}], "groups": ["analysts", "pdn_operators"], "delegateAdmin": false}, {"accesses": [{"type": "write", "isAllowed": true}, {"type": "execute", "isAllowed": true}], "groups": ["pdn_operators"], "delegateAdmin": false}]}
+{"id": 12, "version": 1, "name": "ubi148-guard-deny-9733825a47fa4b54dcf6c2c44e67e5f8dce9af33c9e9820ceeda4718d3921c20", "policyPriority": 1, "resources": {"path": {"values": ["/data/marts/sales/incoming/guard-c1-6c7a16925e4a/pdn/fixture.txt"], "isExcludes": false, "isRecursive": false}}, "denyPolicyItems": [{"accesses": [{"type": "read", "isAllowed": true}], "groups": ["public"], "delegateAdmin": false}], "denyExceptions": [{"accesses": [{"type": "read", "isAllowed": true}], "users": ["hdfs"], "groups": ["pdn_operators"], "delegateAdmin": false}]}
+{"id": 13, "version": 2, "name": "ubi148-acceptance-direct-702a5f3f2e29", "policyPriority": 0, "resources": {"path": {"values": ["/data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn"], "isExcludes": false, "isRecursive": false}}, "policyItems": [{"accesses": [{"type": "read", "isAllowed": true}], "groups": ["pdn_operators", "analysts"], "delegateAdmin": false}]}
+{"id": 14, "version": 1, "name": "ubi148-guard-deny-01e49665f1821f4d6b8febe8623f5c3d4ba14362be1dbb4b0f07d69f1c9ca80b", "policyPriority": 1, "resources": {"path": {"values": ["/data/marts/sales/incoming/guard-c1-702a5f3f2e29/pdn"], "isExcludes": false, "isRecursive": false}}, "denyPolicyItems": [{"accesses": [{"type": "read", "isAllowed": true}], "groups": ["public"], "delegateAdmin": false}], "denyExceptions": [{"accesses": [{"type": "read", "isAllowed": true}], "users": ["hdfs"], "groups": ["pdn_operators"], "delegateAdmin": false}]}
+C1 petrov через шлюз HTTP 403
+C1 sidorova через шлюз HTTP 200
+bytes=38 sha256=2926b38dfa35efbd5f3c68ca0dbf0bd3b8e30dc67256636686f8ee1baaf5c2c1
+WARNING: log4j.properties is not found. HADOOP_CONF_DIR may be incomplete.
+petrov : analysts
+sidorova : pdn_operators
+dn: cn=analysts,ou=groups,dc=lab,dc=test
+cn: analysts
+member: uid=petrov,ou=people,dc=lab,dc=test
+
+dn: cn=pdn_operators,ou=groups,dc=lab,dc=test
+cn: pdn_operators
+member: uid=sidorova,ou=people,dc=lab,dc=test
+
+
+=== METRICS ===
+Prometheus targets up=9/9
+min(guard_ranger_admin_up) = 1
+max(reconcile_discrepancies) = 0
+sum(guard_ranger_repairs_total{result="confirmed"}) = 1
+GuardRangerAdminUnavailable = inactive
+
+
+=== GRAFANA AND PYTEST ===
+{
+  "database": "ok",
+  "version": "11.6.3",
+  "commit": "2187e5a58be60393219b4052f33dab22fffa8158"
+}......................................................................   [100%]
+=============================== warnings summary ===============================
+../../course-project/.venv/lib/python3.13/site-packages/fastapi/testclient.py:1
+  /root/course-project/.venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+70 passed, 1 warning in 0.31s
+
+PASS observations, Grafana and pytest with PostgreSQL
