@@ -128,8 +128,8 @@ data:
       # С1: policy-guard закрыл право, открытое политикой
       - alert: InheritanceFixed
         expr: >-
-          sum(increase(audit_events_total{
-          kind=~"inheritance_fixed|policy_restored"}[10m])) > 0
+          sum(increase(
+          guard_ranger_repairs_total{result="created"}[10m])) > 0
         labels: {severity: high, scenario: C1}
         annotations:
           summary: Исправлено ошибочное наследование политики
